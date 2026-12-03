@@ -10,6 +10,7 @@ import WishlistDrawer from "../wishlist/WishlistDrawer";
 import FloatingWhatsApp from "../common/FloatingWhatsApp";
 import MobileBottomNav from "../pwa/MobileBottomNav";
 import ServiceWorkerRegister from "../pwa/ServiceWorkerRegister";
+import NativeBridge from "../pwa/NativeBridge";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -22,6 +23,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <>
         {children}
         <ServiceWorkerRegister />
+        <NativeBridge />
       </>
     );
   }
@@ -41,6 +43,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <FloatingWhatsApp />
       <MobileBottomNav />
       <ServiceWorkerRegister />
+      <NativeBridge />
     </div>
   );
 }
