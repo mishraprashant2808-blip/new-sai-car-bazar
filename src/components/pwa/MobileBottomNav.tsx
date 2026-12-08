@@ -3,7 +3,8 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, Car, DollarSign, Calculator, PhoneCall, MessageCircle, X } from "lucide-react";
+import { Home, Car, DollarSign, Calculator, PhoneCall, MessageCircle, X, Smartphone } from "lucide-react";
+import { Capacitor } from "@capacitor/core";
 
 export default function MobileBottomNav() {
   const pathname = usePathname();
@@ -68,7 +69,9 @@ export default function MobileBottomNav() {
         <div className="md:hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end justify-center p-4 animate-in fade-in duration-200">
           <div className="bg-[#162032] border border-[#273549] text-white w-full rounded-3xl p-6 shadow-2xl relative animate-in slide-in-from-bottom-8 duration-300 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
             <button
+              type="button"
               onClick={() => setContactSheetOpen(false)}
+              aria-label="Close contact options"
               className="absolute top-4 right-4 text-slate-400 hover:text-white p-1 rounded-full bg-[#0F172A]"
             >
               <X className="w-5 h-5" />
@@ -107,6 +110,17 @@ export default function MobileBottomNav() {
               >
                 <span>Track Live RC Transfer Status</span>
               </Link>
+
+              {!Capacitor.isNativePlatform() && (
+                <a
+                  href="/download-app"
+                  onClick={() => setContactSheetOpen(false)}
+                  className="w-full bg-[#0F172A] hover:bg-[#1E293B] text-slate-200 font-bold py-3 px-4 rounded-xl text-xs transition flex items-center justify-center gap-2 border border-[#273549]"
+                >
+                  <Smartphone className="w-4 h-4 text-emerald-400" />
+                  <span>Download Android App (.APK)</span>
+                </a>
+              )}
             </div>
           </div>
         </div>

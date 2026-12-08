@@ -8,7 +8,7 @@ export default function HeroSection() {
   return (
     <section className="relative min-h-[580px] lg:min-h-[640px] flex items-center justify-center overflow-hidden bg-[#0A0F1D]">
       {/* Background Cinematic Automotive Image with Dark Navy Gradient Overlay */}
-      <div 
+      <div
         className="absolute inset-0 bg-cover bg-center bg-no-repeat transition-transform duration-1000 scale-105"
         style={{
           backgroundImage: `url('https://images.unsplash.com/photo-1544829099-b9a0c07fad1a?auto=format&fit=crop&w=1920&q=80')`,
@@ -61,8 +61,8 @@ export default function HeroSection() {
           {/* Quick Metrics Bar */}
           <div className="mt-12 pt-8 border-t border-slate-700/50 grid grid-cols-3 gap-6 max-w-lg">
             <div>
-              <div className="text-2xl sm:text-3xl font-black text-white">150+</div>
-              <div className="text-xs text-slate-400 font-medium uppercase tracking-wider mt-0.5">Point Inspection</div>
+              <div className="text-2xl sm:text-3xl font-black text-white">100%</div>
+              <div className="text-xs text-slate-400 font-medium uppercase tracking-wider mt-0.5">Multi-Point Checked</div>
             </div>
             <div>
               <div className="text-2xl sm:text-3xl font-black text-[#ED0000]">100%</div>

@@ -30,12 +30,19 @@ function InventoryContent() {
 
   // Sync state with URL params if they change
   useEffect(() => {
-    if (searchParams.get("search") !== null) {
-      setSearch(searchParams.get("search") || "");
-    }
-    if (searchParams.get("make")) {
-      setSelectedMake(searchParams.get("make") || "all");
-    }
+    const s = searchParams.get("search");
+    const mk = searchParams.get("make");
+    const bt = searchParams.get("bodyType");
+    const fl = searchParams.get("fuel");
+    const tr = searchParams.get("transmission");
+    const mp = searchParams.get("maxPrice");
+
+    if (s !== null) setSearch(s);
+    if (mk) setSelectedMake(mk);
+    if (bt) setSelectedBodyType(bt);
+    if (fl) setSelectedFuel(fl);
+    if (tr) setSelectedTransmission(tr);
+    if (mp && !isNaN(Number(mp))) setMaxPrice(Number(mp));
   }, [searchParams]);
 
   // Real-time synchronization for manual additions & CSV imports
@@ -50,8 +57,8 @@ function InventoryContent() {
     window.addEventListener("nscb-vehicles-updated", handleSync);
     window.addEventListener("storage", handleSync);
 
-    // 3. Fetch from API endpoint to pull any server-persisted vehicles
-    fetch("/api/admin/vehicles")
+    // 3. Fetch from public API endpoint to pull server-persisted vehicles
+    fetch("/api/vehicles")
       .then((res) => res.json())
       .then((resData) => {
         if (resData?.success && Array.isArray(resData.data) && resData.data.length > 0) {
@@ -61,7 +68,7 @@ function InventoryContent() {
           setVehicles(combined);
         }
       })
-      .catch(() => {});
+      .catch(() => { });
 
     return () => {
       window.removeEventListener("nscb-vehicles-updated", handleSync);
@@ -95,16 +102,24 @@ function InventoryContent() {
     let result = vehicles.filter((v) => v.status !== "DRAFT" && v.status !== "ARCHIVED");
 
     if (search) {
-      const q = search.toLowerCase().trim();
-      result = result.filter(
-        (v) =>
-          v.variant?.toLowerCase().includes(q) ||
-          v.make?.name?.toLowerCase().includes(q) ||
-          v.model?.name?.toLowerCase().includes(q) ||
-          v.color?.toLowerCase().includes(q) ||
-          v.year?.toString().includes(q) ||
-          v.registration_number?.toLowerCase().includes(q)
-      );
+      const tokens = search.toLowerCase().trim().split(/\s+/).filter(Boolean);
+      result = result.filter((v) => {
+        const haystack = [
+          v.variant,
+          v.make?.name,
+          v.model?.name,
+          v.color,
+          v.year?.toString(),
+          v.fuel_type,
+          v.transmission,
+          v.body_type,
+          v.registration_number,
+        ]
+          .filter(Boolean)
+          .join(" ")
+          .toLowerCase();
+        return tokens.every((tok) => haystack.includes(tok));
+      });
     }
 
     if (selectedMake !== "all") {
@@ -284,11 +299,10 @@ function InventoryContent() {
                     key={type}
                     type="button"
                     onClick={() => setSelectedBodyType(type)}
-                    className={`py-2 px-3 rounded-lg border font-semibold uppercase text-[11px] transition ${
-                      selectedBodyType === type
-                        ? "bg-[#ED0000] text-white border-[#ED0000]"
-                        : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
-                    }`}
+                    className={`py-2 px-3 rounded-lg border font-semibold uppercase text-[11px] transition ${selectedBodyType === type
+                      ? "bg-[#ED0000] text-white border-[#ED0000]"
+                      : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
+                      }`}
                   >
                     {type}
                   </button>
@@ -325,11 +339,10 @@ function InventoryContent() {
                     key={trans}
                     type="button"
                     onClick={() => setSelectedTransmission(trans)}
-                    className={`py-2 px-3 rounded-lg border font-semibold uppercase text-[11px] transition ${
-                      selectedTransmission === trans
-                        ? "bg-[#ED0000] text-white border-[#ED0000]"
-                        : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
-                    }`}
+                    className={`py-2 px-3 rounded-lg border font-semibold uppercase text-[11px] transition ${selectedTransmission === trans
+                      ? "bg-[#ED0000] text-white border-[#ED0000]"
+                      : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
+                      }`}
                   >
                     {trans}
                   </button>

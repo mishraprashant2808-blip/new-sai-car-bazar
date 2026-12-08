@@ -4,7 +4,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
-import { Search, X, ArrowRight, Car, Sparkles, Fuel, Gauge } from "lucide-react";
+import { Search, X, ArrowRight, Car, Sparkles, Fuel } from "lucide-react";
 import { DataStore } from "@/lib/data/store";
 import { Vehicle } from "@/types";
 import { formatPriceINR, formatKM } from "@/lib/utils";
@@ -23,8 +23,27 @@ export default function LiveSearchAutocomplete({
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [isOpen, setIsOpen] = useState(false);
+  const [allVehicles, setAllVehicles] = useState<Vehicle[]>(() => DataStore.getVehicles());
   const [results, setResults] = useState<Vehicle[]>([]);
   const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const syncLocal = () => setAllVehicles(DataStore.getVehicles());
+    window.addEventListener("nscb-vehicles-updated", syncLocal);
+
+    fetch("/api/vehicles")
+      .then((res) => res.json())
+      .then((json) => {
+        if (json?.success && Array.isArray(json.data) && json.data.length > 0) {
+          const local = DataStore.getVehicles();
+          const apiIds = new Set(json.data.map((v: any) => v.id));
+          setAllVehicles([...json.data, ...local.filter((c) => !apiIds.has(c.id))]);
+        }
+      })
+      .catch(() => {});
+
+    return () => window.removeEventListener("nscb-vehicles-updated", syncLocal);
+  }, []);
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -37,38 +56,36 @@ export default function LiveSearchAutocomplete({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Live filter as user types
+  // Live filter as user types (supports multi-word searches like "Maruti Diesel" or "Creta 2024")
   useEffect(() => {
-    const q = query.trim().toLowerCase();
-    if (q.length < 1) {
+    const tokens = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    if (tokens.length === 0) {
       setResults([]);
       setIsOpen(false);
       return;
     }
 
-    const allVehicles = DataStore.getVehicles();
     const filtered = allVehicles.filter((v) => {
-      const makeName = v.make?.name?.toLowerCase() || "";
-      const modelName = v.model?.name?.toLowerCase() || "";
-      const variant = v.variant?.toLowerCase() || "";
-      const fuel = v.fuel_type?.toLowerCase() || "";
-      const body = v.body_type?.toLowerCase() || "";
-      const year = String(v.year);
-      const combined = `${year} ${makeName} ${modelName} ${variant} ${fuel} ${body}`;
+      const combined = [
+        v.year,
+        v.make?.name,
+        v.model?.name,
+        v.variant,
+        v.fuel_type,
+        v.transmission,
+        v.body_type,
+        v.color,
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
 
-      return (
-        combined.includes(q) ||
-        makeName.includes(q) ||
-        modelName.includes(q) ||
-        variant.includes(q) ||
-        fuel.includes(q) ||
-        body.includes(q)
-      );
+      return tokens.every((tok) => combined.includes(tok));
     });
 
     setResults(filtered.slice(0, 6)); // Top 6 matches
     setIsOpen(true);
-  }, [query]);
+  }, [query, allVehicles]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -92,6 +109,7 @@ export default function LiveSearchAutocomplete({
         <div className="relative w-full">
           <input
             type="text"
+            aria-label={placeholder}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onFocus={() => {
@@ -106,6 +124,7 @@ export default function LiveSearchAutocomplete({
             <button
               type="button"
               onClick={clearQuery}
+              aria-label="Clear search query"
               className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-1"
             >
               <X className="w-3.5 h-3.5" />
@@ -114,6 +133,7 @@ export default function LiveSearchAutocomplete({
         </div>
         <button
           type="submit"
+          aria-label="Search inventory"
           className={`bg-[#ED0000] hover:bg-[#D10000] text-white font-semibold rounded-r-md transition flex items-center justify-center shrink-0 cursor-pointer ${
             isMobile ? "text-xs px-4 py-2" : "text-sm px-6 py-2.5"
           }`}

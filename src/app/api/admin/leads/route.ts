@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
-import { DataStore } from "@/lib/data/store";
+import { ServerStore } from "@/lib/data/serverStore";
 import { requireAdminAuth } from "@/lib/adminAuth";
 
 export const dynamic = "force-dynamic";
@@ -29,9 +29,9 @@ export async function GET(req: NextRequest) {
           1500
         );
 
-        const leads = leadsRes.data || DataStore.getLeads();
-        const financeLeads = financeRes.data || DataStore.getFinanceLeads();
-        const sellRequests = sellRes.data || DataStore.getSellCarRequests();
+        const leads = leadsRes.data || ServerStore.getLeads();
+        const financeLeads = financeRes.data || ServerStore.getFinanceLeads();
+        const sellRequests = sellRes.data || ServerStore.getSellCarRequests();
 
         return NextResponse.json({
           success: true,
@@ -49,9 +49,9 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({
       success: true,
       data: {
-        leads: DataStore.getLeads(),
-        financeLeads: DataStore.getFinanceLeads(),
-        sellRequests: DataStore.getSellCarRequests(),
+        leads: ServerStore.getLeads(),
+        financeLeads: ServerStore.getFinanceLeads(),
+        sellRequests: ServerStore.getSellCarRequests(),
       },
     });
   } catch (error: any) {
@@ -60,9 +60,9 @@ export async function GET(req: NextRequest) {
       {
         success: true,
         data: {
-          leads: DataStore.getLeads(),
-          financeLeads: DataStore.getFinanceLeads(),
-          sellRequests: DataStore.getSellCarRequests(),
+          leads: ServerStore.getLeads(),
+          financeLeads: ServerStore.getFinanceLeads(),
+          sellRequests: ServerStore.getSellCarRequests(),
         },
       },
       { status: 200 }
@@ -100,10 +100,10 @@ export async function PATCH(req: Request) {
       }
     }
 
-    // Also update DataStore
-    if (type === "enquiries") DataStore.updateLeadStatus(id, status);
-    else if (type === "finance") DataStore.updateFinanceLeadStatus(id, status);
-    else if (type === "sellCar") DataStore.updateSellCarStatus(id, status);
+    // Also update ServerStore
+    if (type === "enquiries") ServerStore.updateLeadStatus(id, status);
+    else if (type === "finance") ServerStore.updateFinanceLeadStatus(id, status);
+    else if (type === "sellCar") ServerStore.updateSellCarStatus(id, status);
 
     return NextResponse.json({ success: true });
   } catch (error: any) {

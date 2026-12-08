@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { supabase } from "@/lib/supabase/client";
-import { DataStore } from "@/lib/data/store";
+import { ServerStore } from "@/lib/data/serverStore";
 import { financeLeadSchema } from "@/lib/validation/finance";
 import { checkRateLimit } from "@/lib/rateLimit";
+import { isValidUuid } from "@/lib/utils";
 
 function withTimeout<T>(promise: PromiseLike<T>, ms = 1500): Promise<T> {
   return Promise.race([
@@ -74,7 +75,7 @@ export async function POST(req: Request) {
               name: leadData.name,
               phone: leadData.phone,
               email: leadData.email || null,
-              vehicle_id: leadData.vehicle_id || null,
+              vehicle_id: isValidUuid(leadData.vehicle_id) ? leadData.vehicle_id : null,
               vehicle_price: leadData.vehicle_price,
               loan_amount: leadData.loan_amount,
               down_payment: leadData.down_payment,
@@ -93,7 +94,7 @@ export async function POST(req: Request) {
         const { data, error } = await withTimeout(insertPromise, 1500);
 
         if (!error && data) {
-          DataStore.createFinanceLead(cleanLeadData);
+          ServerStore.createFinanceLead(cleanLeadData);
           return NextResponse.json({
             success: true,
             data,
@@ -102,11 +103,11 @@ export async function POST(req: Request) {
           });
         }
       } catch {
-        // Fallback to DataStore when Supabase cloud is unreachable
+        // Fallback to ServerStore when Supabase cloud is unreachable
       }
     }
 
-    DataStore.createFinanceLead(cleanLeadData);
+    ServerStore.createFinanceLead(cleanLeadData);
     return NextResponse.json({
       success: true,
       whatsappUrl,

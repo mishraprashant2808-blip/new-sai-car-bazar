@@ -56,12 +56,29 @@ export async function POST(request: NextRequest) {
 
     const uploadedUrls: { url: string; path: string; name: string; storage: string }[] = [];
 
+const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10MB
+const ALLOWED_MIME_TYPES: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/jpg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+  "image/avif": "avif",
+};
+
     for (const file of files) {
-      // Validate MIME type
-      if (!file.type.startsWith("image/")) {
+      // Strictly validate raster image MIME types (blocks XSS via image/svg+xml)
+      const mappedExt = ALLOWED_MIME_TYPES[file.type.toLowerCase()];
+      if (!mappedExt) {
         return NextResponse.json(
-          { success: false, error: `Invalid file type "${file.type}". Only images are accepted.` },
+          { success: false, error: `Unsupported file type "${file.type}". Only JPG, PNG, WebP, and AVIF images are allowed.` },
           { status: 400 }
+        );
+      }
+
+      if (file.size > MAX_FILE_SIZE_BYTES) {
+        return NextResponse.json(
+          { success: false, error: `File "${file.name}" exceeds the 10MB maximum upload limit.` },
+          { status: 413 }
         );
       }
 
@@ -69,12 +86,10 @@ export async function POST(request: NextRequest) {
       const arrayBuffer = await file.arrayBuffer();
       const buffer = Buffer.from(arrayBuffer);
 
-      // Sanitize filename & extension
-      const origName = file.name.replace(/[^a-zA-Z0-9.-]/g, "_");
-      const ext = origName.split(".").pop()?.toLowerCase() || "webp";
+      // Safe randomized filename with validated extension
       const timestamp = Date.now();
       const rand = Math.floor(1000 + Math.random() * 9000);
-      const safeFilename = `${timestamp}_${rand}.${ext}`;
+      const safeFilename = `${timestamp}_${rand}.${mappedExt}`;
       const storagePath = `inventory/${safeFilename}`;
 
       let fileUploaded = false;

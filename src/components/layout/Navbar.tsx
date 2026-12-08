@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, X, ChevronDown, Car, Shield, Calculator, Tag, Info, PhoneCall } from "lucide-react";
+import { Menu, X, ChevronDown, Car } from "lucide-react";
 
 export default function Navbar() {
   const pathname = usePathname();
@@ -36,7 +36,10 @@ export default function Navbar() {
         {/* Left: "All Vehicles" Red Button */}
         <div className="relative">
           <button
+            type="button"
             onClick={() => setDropdownOpen(!dropdownOpen)}
+            aria-expanded={dropdownOpen}
+            aria-haspopup="menu"
             className="bg-[#ED0000] hover:bg-[#D10000] text-white font-bold text-sm tracking-wide px-5 py-2.5 rounded-sm flex items-center gap-2.5 transition shadow-sm cursor-pointer"
           >
             <Menu className="w-4 h-4" />

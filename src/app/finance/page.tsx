@@ -133,7 +133,7 @@ function FinanceCalculatorContent() {
             {/* Slider 1: Vehicle Price */}
             <div>
               <div className="flex justify-between items-center mb-2">
-                <label className="text-xs sm:text-sm font-semibold text-slate-300">
+                <label htmlFor="finance-vehicle-price" className="text-xs sm:text-sm font-semibold text-slate-300">
                   Vehicle Price (₹)
                 </label>
                 <div className="text-base sm:text-lg font-black text-white bg-[#162032] border border-[#273549] px-3 py-1 rounded-md">
@@ -141,6 +141,7 @@ function FinanceCalculatorContent() {
                 </div>
               </div>
               <input
+                id="finance-vehicle-price"
                 type="range"
                 min="300000"
                 max="8000000"
@@ -149,7 +150,7 @@ function FinanceCalculatorContent() {
                 onChange={(e) => setVehiclePrice(Number(e.target.value))}
                 className="w-full accent-[#ED0000] cursor-pointer"
               />
-              <div className="flex justify-between text-[11px] text-slate-500 mt-1">
+              <div className="flex justify-between text-[11px] text-slate-400 mt-1">
                 <span>₹3 Lakh</span>
                 <span>₹40 Lakh</span>
                 <span>₹80 Lakh</span>
@@ -159,7 +160,7 @@ function FinanceCalculatorContent() {
             {/* Slider 2: Down Payment */}
             <div>
               <div className="flex justify-between items-center mb-2">
-                <label className="text-xs sm:text-sm font-semibold text-slate-300">
+                <label htmlFor="finance-down-payment" className="text-xs sm:text-sm font-semibold text-slate-300">
                   Down Payment ({downPaymentPct}%)
                 </label>
                 <div className="text-base sm:text-lg font-black text-white bg-[#162032] border border-[#273549] px-3 py-1 rounded-md">
@@ -167,6 +168,7 @@ function FinanceCalculatorContent() {
                 </div>
               </div>
               <input
+                id="finance-down-payment"
                 type="range"
                 min="10"
                 max="60"
@@ -175,7 +177,7 @@ function FinanceCalculatorContent() {
                 onChange={(e) => setDownPaymentPct(Number(e.target.value))}
                 className="w-full accent-[#ED0000] cursor-pointer"
               />
-              <div className="flex justify-between text-[11px] text-slate-500 mt-1">
+              <div className="flex justify-between text-[11px] text-slate-400 mt-1">
                 <span>10% (Min)</span>
                 <span>30%</span>
                 <span>60% (Max)</span>
@@ -185,7 +187,7 @@ function FinanceCalculatorContent() {
             {/* Slider 3: Interest Rate */}
             <div>
               <div className="flex justify-between items-center mb-2">
-                <label className="text-xs sm:text-sm font-semibold text-slate-300">
+                <label htmlFor="finance-interest-rate" className="text-xs sm:text-sm font-semibold text-slate-300">
                   Annual Interest Rate (% p.a.)
                 </label>
                 <div className="text-base sm:text-lg font-black text-white bg-[#162032] border border-[#273549] px-3 py-1 rounded-md">
@@ -193,6 +195,7 @@ function FinanceCalculatorContent() {
                 </div>
               </div>
               <input
+                id="finance-interest-rate"
                 type="range"
                 min="8.0"
                 max="16.0"
@@ -201,7 +204,7 @@ function FinanceCalculatorContent() {
                 onChange={(e) => setInterestRate(Number(e.target.value))}
                 className="w-full accent-[#ED0000] cursor-pointer"
               />
-              <div className="flex justify-between text-[11px] text-slate-500 mt-1">
+              <div className="flex justify-between text-[11px] text-slate-400 mt-1">
                 <span>8.0%</span>
                 <span>11.5%</span>
                 <span>16.0%</span>
@@ -218,17 +221,16 @@ function FinanceCalculatorContent() {
                   {tenureMonths} Mos
                 </div>
               </div>
-              <div className="grid grid-cols-5 gap-2 mt-2">
+              <div className="grid grid-cols-3 sm:grid-cols-6 gap-2 mt-2">
                 {[12, 24, 36, 48, 60, 72].map((months) => (
                   <button
                     key={months}
                     type="button"
                     onClick={() => setTenureMonths(months)}
-                    className={`py-2 rounded-lg font-bold text-xs transition border ${
-                      tenureMonths === months
-                        ? "bg-[#ED0000] border-[#ED0000] text-white"
-                        : "bg-[#162032] border-[#273549] text-slate-300 hover:text-white"
-                    }`}
+                    className={`py-2 rounded-lg font-bold text-xs transition border ${tenureMonths === months
+                      ? "bg-[#ED0000] border-[#ED0000] text-white"
+                      : "bg-[#162032] border-[#273549] text-slate-300 hover:text-white"
+                      }`}
                   >
                     {months / 12} Yrs
                   </button>

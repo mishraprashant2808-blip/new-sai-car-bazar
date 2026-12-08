@@ -1,9 +1,36 @@
 import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { supabase } from "@/lib/supabase/client";
-import { DataStore } from "@/lib/data/store";
+import { ServerStore } from "@/lib/data/serverStore";
 import { numberToHindiWords } from "@/lib/hindiNumbers";
 import { requireAdminAuth } from "@/lib/adminAuth";
+import { sanitizePostgrestValue, isValidUuid } from "@/lib/utils";
+
+const ALLOWED_AGREEMENT_FIELDS = [
+  "deed_type", "deed_date", "party_name", "party_relation_type", "party_relation_name",
+  "party_address", "party_mobile", "party_id_type", "party_id_number", "vehicle_id",
+  "make_model", "variant", "color", "mfg_year", "reg_year", "reg_number", "fuel_type",
+  "chassis_number", "engine_number", "odometer_reading", "reg_rto", "insurance_policy_no",
+  "insurance_validity", "puc_number", "puc_validity", "total_price", "total_price_words",
+  "advance_amount", "advance_receipt_no", "balance_amount", "payment_mode_1",
+  "payment_ref_1", "payment_date_1", "payment_place_1", "rc_transfer_status",
+  "form29_received", "form30_received", "rc_transfer_date", "rto_receipt_no",
+  "notes", "witness1_name", "witness1_address", "witness1_mobile",
+  "witness2_name", "witness2_address", "witness2_mobile",
+] as const;
+
+function pickAgreementFields(body: Record<string, any>) {
+  const clean: Record<string, any> = {};
+  for (const key of ALLOWED_AGREEMENT_FIELDS) {
+    if (body[key] !== undefined) {
+      clean[key] = body[key];
+    }
+  }
+  if (clean.vehicle_id && !isValidUuid(clean.vehicle_id)) {
+    clean.vehicle_id = null;
+  }
+  return clean;
+}
 
 function getClient() {
   return supabaseAdmin || supabase;
@@ -38,9 +65,12 @@ export async function GET(req: NextRequest) {
       if (type) query = query.eq("deed_type", type);
       if (rc_status) query = query.eq("rc_transfer_status", rc_status);
       if (search) {
-        query = query.or(
-          `party_name.ilike.%${search}%,party_mobile.ilike.%${search}%,reg_number.ilike.%${search}%,make_model.ilike.%${search}%`
-        );
+        const cleanSearch = sanitizePostgrestValue(search);
+        if (cleanSearch) {
+          query = query.or(
+            `party_name.ilike.%${cleanSearch}%,party_mobile.ilike.%${cleanSearch}%,reg_number.ilike.%${cleanSearch}%,make_model.ilike.%${cleanSearch}%`
+          );
+        }
       }
 
       const res = await withTimeout(query);
@@ -52,8 +82,8 @@ export async function GET(req: NextRequest) {
     }
   }
 
-  // Graceful fallback to DataStore
-  const data = DataStore.getAgreements({ type, search, rc_status });
+  // Graceful fallback to ServerStore
+  const data = ServerStore.getAgreements({ type, search, rc_status });
   return NextResponse.json({ data });
 }
 
@@ -64,7 +94,12 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const body = await req.json();
+    const rawBody = await req.json();
+    const body = pickAgreementFields(rawBody);
+
+    if (!body.party_name || !body.reg_number || !body.make_model || !body.total_price) {
+      return NextResponse.json({ error: "Missing required deed fields." }, { status: 400 });
+    }
 
     if (!body.total_price_words && body.total_price) {
       body.total_price_words = numberToHindiWords(Number(body.total_price));
@@ -94,16 +129,16 @@ export async function POST(req: NextRequest) {
         );
 
         if (!insertRes.error && insertRes.data) {
-          DataStore.createAgreement({ ...insertRes.data });
+          ServerStore.createAgreement({ ...insertRes.data });
           return NextResponse.json({ data: insertRes.data }, { status: 201 });
         }
       } catch {
-        // Supabase error or table missing: fallback to DataStore below
+        // Supabase error or table missing: fallback to ServerStore below
       }
     }
 
-    // Graceful fallback to DataStore
-    const newAgreement = DataStore.createAgreement(body);
+    // Graceful fallback to ServerStore
+    const newAgreement = ServerStore.createAgreement(body);
     return NextResponse.json({ data: newAgreement }, { status: 201 });
   } catch (err: any) {
     return NextResponse.json({ error: err.message }, { status: 500 });

@@ -1,9 +1,8 @@
 "use client";
 
-import React, { useState, use } from "react";
+import React, { useState, useEffect, use } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import {
   Heart,
   Share2,
@@ -21,6 +20,7 @@ import {
   ChevronRight,
   ArrowRight,
 } from "lucide-react";
+import { Vehicle } from "@/types";
 import { DataStore } from "@/lib/data/store";
 import { formatPriceINR, formatKM, calculateEMI, createWhatsAppUrl, createPhoneCallUrl, getAppropriateCarPhoto } from "@/lib/utils";
 import { useWishlist } from "@/context/WishlistContext";
@@ -32,32 +32,78 @@ interface PageProps {
 
 export default function VehicleDetailPage({ params }: PageProps) {
   const resolvedParams = use(params);
-  const vehicle = DataStore.getVehicleBySlug(resolvedParams.slug);
+  const [vehicle, setVehicle] = useState<Vehicle | undefined>(() =>
+    DataStore.getVehicleBySlug(resolvedParams.slug) || DataStore.getVehicleById(resolvedParams.slug)
+  );
+  const [isLoading, setIsLoading] = useState(!vehicle);
 
-  if (!vehicle) {
-    notFound();
-  }
+  useEffect(() => {
+    let active = true;
+    fetch(`/api/vehicles/${encodeURIComponent(resolvedParams.slug)}`)
+      .then((res) => res.json())
+      .then((json) => {
+        if (active && json?.success && json?.data) {
+          setVehicle(json.data);
+        }
+      })
+      .catch(() => { })
+      .finally(() => {
+        if (active) setIsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [resolvedParams.slug]);
 
   const { isInWishlist, toggleWishlist } = useWishlist();
-  const isSaved = isInWishlist(vehicle.id);
   const [selectedImageIdx, setSelectedImageIdx] = useState(0);
   const [isEnquiryOpen, setIsEnquiryOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+
+  if (isLoading) {
+    return (
+      <div className="bg-[#0A0F1D] text-white min-h-[70vh] flex flex-col items-center justify-center gap-3 px-4">
+        <div className="w-8 h-8 border-2 border-[#ED0000] border-t-transparent rounded-full animate-spin" />
+        <p className="text-sm text-slate-400">Loading vehicle details...</p>
+      </div>
+    );
+  }
+
+  if (!vehicle) {
+    return (
+      <div className="bg-[#0A0F1D] text-white min-h-[70vh] flex flex-col items-center justify-center text-center px-4 space-y-4">
+        <Car className="w-14 h-14 text-slate-500" />
+        <h1 className="text-2xl font-black text-white">Vehicle Not Found</h1>
+        <p className="text-sm text-slate-400 max-w-md">
+          This listing may have been sold or removed from our active stock. Explore our latest certified vehicles below.
+        </p>
+        <Link
+          href="/inventory"
+          className="bg-[#ED0000] hover:bg-[#D10000] text-white font-bold px-6 py-3 rounded-xl text-sm transition"
+        >
+          Browse Active Inventory
+        </Link>
+      </div>
+    );
+  }
+
+  const isSaved = isInWishlist(vehicle.id);
 
   const fallbackPhoto = getAppropriateCarPhoto(vehicle.make?.name, vehicle.model?.name, vehicle.body_type);
   const images = vehicle.images.length > 0 && !vehicle.images[0]?.image_url?.includes("photo-1549399542-7e3f8b79c341") && !vehicle.images[0]?.image_url?.includes("photo-1617814076367") && !vehicle.images[0]?.image_url?.includes("photo-1533473359331") && !vehicle.images[0]?.image_url?.includes("photo-1590362891991") && !vehicle.images[0]?.image_url?.includes("photo-1605559424843")
     ? vehicle.images
     : [
-        {
-          id: "primary",
-          vehicle_id: vehicle.id,
-          storage_path: fallbackPhoto,
-          image_url: fallbackPhoto,
-          alt_text: `${vehicle.year} ${vehicle.make?.name || ""} ${vehicle.model?.name || vehicle.variant || "Car"}`,
-          sort_order: 0,
-          is_primary: true,
-        },
-      ];
+      {
+        id: "primary",
+        vehicle_id: vehicle.id,
+        storage_path: fallbackPhoto,
+        image_url: fallbackPhoto,
+        alt_text: `${vehicle.year} ${vehicle.make?.name || ""} ${vehicle.model?.name || vehicle.variant || "Car"}`,
+        sort_order: 0,
+        is_primary: true,
+      },
+    ];
 
   const currentImage = images[selectedImageIdx] || images[0];
 
@@ -72,7 +118,7 @@ export default function VehicleDetailPage({ params }: PageProps) {
       navigator.share({
         title: `${vehicle.year} ${vehicle.make?.name} ${vehicle.model?.name}`,
         url: window.location.href,
-      }).catch(() => {});
+      }).catch(() => { });
     } else {
       navigator.clipboard.writeText(window.location.href);
       setCopied(true);
@@ -194,11 +240,10 @@ export default function VehicleDetailPage({ params }: PageProps) {
             <div className="flex items-center gap-3">
               <button
                 onClick={() => toggleWishlist(vehicle.id)}
-                className={`p-2.5 rounded-lg border transition flex items-center gap-2 text-xs font-bold ${
-                  isSaved
-                    ? "bg-[#ED0000] border-[#ED0000] text-white"
-                    : "bg-[#162032] border-[#273549] text-slate-300 hover:text-white"
-                }`}
+                className={`p-2.5 rounded-lg border transition flex items-center gap-2 text-xs font-bold ${isSaved
+                  ? "bg-[#ED0000] border-[#ED0000] text-white"
+                  : "bg-[#162032] border-[#273549] text-slate-300 hover:text-white"
+                  }`}
               >
                 <Heart className={`w-4 h-4 ${isSaved ? "fill-white" : ""}`} />
                 <span className="hidden sm:inline">{isSaved ? "Saved" : "Save"}</span>
@@ -241,11 +286,10 @@ export default function VehicleDetailPage({ params }: PageProps) {
                   <button
                     key={img.id || idx}
                     onClick={() => setSelectedImageIdx(idx)}
-                    className={`relative w-24 h-16 rounded-lg overflow-hidden shrink-0 border-2 transition ${
-                      selectedImageIdx === idx
-                        ? "border-[#ED0000] scale-95"
-                        : "border-[#273549] opacity-70 hover:opacity-100"
-                    }`}
+                    className={`relative w-24 h-16 rounded-lg overflow-hidden shrink-0 border-2 transition ${selectedImageIdx === idx
+                      ? "border-[#ED0000] scale-95"
+                      : "border-[#273549] opacity-70 hover:opacity-100"
+                      }`}
                   >
                     <Image
                       src={img.image_url}

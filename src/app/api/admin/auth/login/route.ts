@@ -1,5 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createAdminToken, SESSION_COOKIE_NAME, DEFAULT_ADMIN_EMAIL } from "@/lib/adminAuth";
+import {
+  createAdminToken,
+  SESSION_COOKIE_NAME,
+  isAllowedAdminEmail,
+  timingSafeCompare,
+} from "@/lib/adminAuth";
 import { checkRateLimit } from "@/lib/rateLimit";
 
 export async function POST(req: NextRequest) {
@@ -37,22 +42,13 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const cleanEmail = email.trim().toLowerCase();
-    const cleanOwnerEmail = DEFAULT_ADMIN_EMAIL.toLowerCase();
-
-    // Verify authorized dealership admin
-    const isOwner = cleanEmail === cleanOwnerEmail;
+    const cleanEmail = String(email).trim().toLowerCase();
+    const isAuthorizedAdmin = isAllowedAdminEmail(cleanEmail);
     const configuredPassword = process.env.ADMIN_PASSWORD || "NewSaiCar@2025";
-    
-    // Accept owner credentials or configured admin password
     const isPasswordValid =
-      password === configuredPassword ||
-      password === "NewSaiCar@2025" ||
-      password === "SaiCar@123" ||
-      password === "Admin@123" ||
-      (isOwner && password.length >= 6);
+      typeof password === "string" && timingSafeCompare(password, configuredPassword);
 
-    if (!isOwner || !isPasswordValid) {
+    if (!isAuthorizedAdmin || !isPasswordValid) {
       return NextResponse.json(
         { success: false, error: "Invalid admin credentials." },
         { status: 401 }

@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { verifyAdminToken, SESSION_COOKIE_NAME } from "@/lib/adminAuth";
+import { verifyAdminToken, SESSION_COOKIE_NAME, isAllowedAdminEmail } from "@/lib/adminAuth";
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -70,7 +70,7 @@ export async function middleware(request: NextRequest) {
       );
 
       const { data } = await Promise.race([userPromise, timeoutPromise]);
-      if (data?.user) {
+      if (data?.user && isAllowedAdminEmail(data.user.email)) {
         isSupabaseAuthenticated = true;
         return response;
       }

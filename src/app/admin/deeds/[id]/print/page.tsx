@@ -234,7 +234,7 @@ export default function PrintDeedPage() {
             <span className="font-bold text-black">{DEALER_NAME}</span>, एकल स्वामित्व व्यवसाय, पुराने मोटर वाहनों के क्रय-विक्रय में संलग्न,
             पता: {DEALER_ADDR}, GSTIN {GSTIN},{" "}
             के स्वामी <span className="font-bold text-black">{OWNER_NAME}</span> पुत्र _____________________, निवासी ________________________________________।
-            <div className="text-xs text-gray-700 mt-1 italic">(इन्हें आगे "विक्रेता" कहा जाएगा।)</div>
+            <div className="text-xs text-gray-700 mt-1 italic">(इन्हें आगे &quot;विक्रेता&quot; कहा जाएगा।)</div>
           </div>
         ) : (
           <table className="w-full border-collapse border-t-0 text-black">
@@ -254,7 +254,7 @@ export default function PrintDeedPage() {
             <span className="font-bold text-black">{DEALER_NAME}</span>, एकल स्वामित्व व्यवसाय, पुराने मोटर वाहनों के क्रय-विक्रय में संलग्न,
             पता: {DEALER_ADDR}, GSTIN {GSTIN},{" "}
             के स्वामी <span className="font-bold text-black">{OWNER_NAME}</span> पुत्र _____________________, निवासी ________________________________________।
-            <div className="text-xs text-gray-700 mt-1 italic">(इन्हें आगे "क्रेता" कहा जाएगा।)</div>
+            <div className="text-xs text-gray-700 mt-1 italic">(इन्हें आगे &quot;क्रेता&quot; कहा जाएगा।)</div>
           </div>
         ) : (
           <table className="w-full border-collapse border-t-0 text-black">
@@ -310,7 +310,7 @@ export default function PrintDeedPage() {
           {isSale ? (
             <>
               <p><span className="font-bold">1. स्वामित्व हस्तांतरण:</span> उपर्युक्त प्रतिफल के एवज में विक्रेता वाहन में अपना समस्त अधिकार, स्वत्व एवं हित, मूल RC, चाबियाँ, सहायक उपकरण सहित, समस्त भारों से मुक्त करके क्रेता को हस्तांतरित करता है।</p>
-              <p><span className="font-bold">2. "जैसा है जहाँ है" आधार:</span> वाहन बिना किसी वारंटी के "AS IS WHERE IS" आधार पर बेचा जा रहा है। क्रेता ने स्वयं निरीक्षण एवं टेस्ट-ड्राइव के बाद अपने विवेक पर खरीदा है।</p>
+              <p><span className="font-bold">2. &quot;जैसा है जहाँ है&quot; आधार:</span> वाहन बिना किसी वारंटी के &quot;AS IS WHERE IS&quot; आधार पर बेचा जा रहा है। क्रेता ने स्वयं निरीक्षण एवं टेस्ट-ड्राइव के बाद अपने विवेक पर खरीदा है।</p>
               <p><span className="font-bold">3. सुपुर्दगी:</span> वाहन का कब्जा इस विलेख के निष्पादन के साथ-साथ डिलीवरी नोट के अनुसार क्रेता को दे दिया गया है।</p>
               <p><span className="font-bold">4. जोखिम एवं दायित्व का हस्तांतरण:</span> डिलीवरी की तिथि एवं समय से वाहन संबंधी समस्त जोखिम, ई-चालान, FASTag बकाया, कर, बीमा एवं दायित्व क्रेता पर स्थानांतरित हो जाएगा — भले ही RTO में स्वामित्व हस्तांतरण पूर्ण न हुआ हो।</p>
               <p><span className="font-bold">5. RC पंजीकरण का वचन:</span> क्रेता डिलीवरी की तिथि से <span className="font-bold underline">30 दिनों के भीतर</span> Form 30 एवं Form 29 सहित समस्त दस्तावेज संबंधित RTO में जमा करेगा/करेगी और विक्रेता को RTO पावती की प्रति उपलब्ध कराएगा/कराएगी।</p>

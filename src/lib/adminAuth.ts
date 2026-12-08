@@ -1,6 +1,31 @@
 const SESSION_COOKIE_NAME = "nscb_admin_session";
-const SECRET = process.env.SUPABASE_SERVICE_ROLE_KEY || "nscb-resilient-admin-secret-2025";
-const DEFAULT_ADMIN_EMAIL = process.env.NEXT_PUBLIC_DEALER_EMAIL || "mishraprashant2808@gmail.com";
+const RAW_SECRET =
+  process.env.ADMIN_SESSION_SECRET ||
+  (process.env.SUPABASE_SERVICE_ROLE_KEY
+    ? `nscb-hmac-v2:${process.env.SUPABASE_SERVICE_ROLE_KEY}`
+    : "nscb-resilient-admin-secret-2025-dev");
+const DEFAULT_ADMIN_EMAIL =
+  process.env.NEXT_PUBLIC_DEALER_EMAIL || "mishraprashant2808@gmail.com";
+
+export function isAllowedAdminEmail(email?: string | null): boolean {
+  if (!email) return false;
+  const clean = email.trim().toLowerCase();
+  const extra = (process.env.ADMIN_EMAILS || "")
+    .split(",")
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
+  const allowed = new Set([DEFAULT_ADMIN_EMAIL.trim().toLowerCase(), ...extra]);
+  return allowed.has(clean);
+}
+
+export function timingSafeCompare(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let mismatch = 0;
+  for (let i = 0; i < a.length; i++) {
+    mismatch |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return mismatch === 0;
+}
 
 export interface AdminSession {
   email: string;
@@ -13,7 +38,7 @@ function base64UrlEncode(str: string): string {
   if (typeof btoa === "function") {
     return btoa(str).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
   }
-  return Buffer.from(str).toString("base64url");
+  return Buffer.from(str, "utf-8").toString("base64url");
 }
 
 function base64UrlDecode(str: string): string {
@@ -28,7 +53,7 @@ async function signData(message: string): Promise<string> {
   const enc = new TextEncoder();
   const key = await crypto.subtle.importKey(
     "raw",
-    enc.encode(SECRET),
+    enc.encode(RAW_SECRET),
     { name: "HMAC", hash: "SHA-256" },
     false,
     ["sign"]
@@ -64,12 +89,17 @@ export async function verifyAdminToken(token?: string | null): Promise<AdminSess
   const [encodedPayload, signature] = parts;
   const expectedSig = await signData(encodedPayload);
 
-  if (signature !== expectedSig) return null;
+  if (!timingSafeCompare(signature, expectedSig)) return null;
 
   try {
     const jsonStr = base64UrlDecode(encodedPayload);
     const json = JSON.parse(jsonStr);
-    if (json.role !== "admin" || !json.expiresAt || json.expiresAt < Date.now()) {
+    if (
+      json.role !== "admin" ||
+      !json.expiresAt ||
+      json.expiresAt < Date.now() ||
+      !isAllowedAdminEmail(json.email)
+    ) {
       return null;
     }
     return json as AdminSession;
@@ -79,7 +109,7 @@ export async function verifyAdminToken(token?: string | null): Promise<AdminSess
 }
 
 export async function requireAdminAuth(req: Request): Promise<boolean> {
-  // 1. Check resilient cookie
+  // 1. Check resilient HttpOnly admin session cookie
   const cookieHeader = req.headers.get("cookie") || "";
   const match = cookieHeader.match(new RegExp(`(?:^|;\\s*)${SESSION_COOKIE_NAME}=([^;]+)`));
   const token = match ? decodeURIComponent(match[1]) : null;
@@ -95,7 +125,7 @@ export async function requireAdminAuth(req: Request): Promise<boolean> {
     const session = await verifyAdminToken(bearerToken);
     if (session) return true;
 
-    // Check if Bearer token is a valid Supabase JWT
+    // Check if Bearer token is a valid Supabase JWT belonging to an allowed admin
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
     if (supabaseUrl && supabaseAnonKey && bearerToken.length > 20) {
@@ -108,7 +138,7 @@ export async function requireAdminAuth(req: Request): Promise<boolean> {
         });
         if (res.ok) {
           const user = await res.json();
-          if (user?.id) return true;
+          if (user?.id && isAllowedAdminEmail(user.email)) return true;
         }
       } catch {
         // Fallback
@@ -132,7 +162,9 @@ export async function requireAdminAuth(req: Request): Promise<boolean> {
           let accessToken = "";
           try {
             const parsed = JSON.parse(rawVal);
-            accessToken = Array.isArray(parsed) ? parsed[0] : (parsed?.access_token || parsed?.[0]?.access_token);
+            accessToken = Array.isArray(parsed)
+              ? parsed[0]
+              : parsed?.access_token || parsed?.[0]?.access_token;
           } catch {
             accessToken = rawVal;
           }
@@ -145,7 +177,7 @@ export async function requireAdminAuth(req: Request): Promise<boolean> {
             });
             if (res.ok) {
               const user = await res.json();
-              if (user?.id) return true;
+              if (user?.id && isAllowedAdminEmail(user.email)) return true;
             }
           }
         }

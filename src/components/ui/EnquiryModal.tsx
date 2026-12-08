@@ -3,7 +3,6 @@
 import React, { useState } from "react";
 import { X, Send, CheckCircle2, Phone, User, Mail, MessageSquare } from "lucide-react";
 import { Vehicle } from "@/types";
-import { DataStore } from "@/lib/data/store";
 import { leadSchema } from "@/lib/validation/lead";
 
 interface EnquiryModalProps {
@@ -76,11 +75,18 @@ export default function EnquiryModal({ vehicle, isOpen, onClose }: EnquiryModalP
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Vehicle Enquiry Form"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
+    >
       <div className="relative w-full max-w-lg bg-[#0F1827] text-white rounded-2xl border border-[#273549] shadow-2xl p-6 sm:p-8">
         {/* Close Button */}
         <button
+          type="button"
           onClick={onClose}
+          aria-label="Close enquiry modal"
           className="absolute top-5 right-5 p-1 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition"
         >
           <X className="w-5 h-5" />

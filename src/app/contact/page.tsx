@@ -3,9 +3,27 @@
 import React, { useState } from "react";
 import { Phone, Mail, MapPin, Clock, MessageCircle, Send, CheckCircle2, Instagram, Navigation, ExternalLink } from "lucide-react";
 import { createPhoneCallUrl, createWhatsAppUrl } from "@/lib/utils";
-import { DataStore } from "@/lib/data/store";
 import { leadSchema } from "@/lib/validation/lead";
 import LeadershipSection from "@/components/about/LeadershipSection";
+
+const FAQS = [
+  {
+    q: "Are all vehicles non-accidental with verified odometer readings?",
+    a: "Yes. Every vehicle undergoes a comprehensive multi-point quality verification and service record check before being showcased at our Barabanki showroom.",
+  },
+  {
+    q: "How long does RC ownership transfer take?",
+    a: "We initiate Form 29 & Form 30 filing immediately at the respective RTO (Barabanki / Lucknow / UP RTOs). You can track every stage live on our Track RC Status portal.",
+  },
+  {
+    q: "Do you provide used car loan and finance options?",
+    a: "Yes, we offer flexible auto finance through leading nationalized and private banks starting around 9.5% p.a. with quick approval and minimal documentation.",
+  },
+  {
+    q: "Can I exchange or sell my existing car?",
+    a: "Yes! We offer easy vehicle exchange options as well as direct same-day payment purchases with free evaluation at our showroom or doorstep.",
+  },
+];
 
 export default function ContactPage() {
   const [name, setName] = useState("");
@@ -14,6 +32,7 @@ export default function ContactPage() {
   const [message, setMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
+  const [whatsappUrl, setWhatsappUrl] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -35,21 +54,30 @@ export default function ContactPage() {
 
     setIsSubmitting(true);
     try {
-      DataStore.createLead({
-        name,
-        phone,
-        email,
-        message,
-        source: "contact_page",
+      const res = await fetch("/api/enquiry", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name,
+          phone,
+          email: email || undefined,
+          message,
+          source: "contact_page",
+        }),
       });
+      const resData = await res.json();
+      if (!res.ok) {
+        throw new Error(resData.error || "Failed to send message.");
+      }
+
+      setWhatsappUrl(resData.whatsappUrl || "");
       setIsSuccess(true);
       setName("");
       setPhone("");
       setEmail("");
       setMessage("");
-      setTimeout(() => setIsSuccess(false), 5000);
     } catch (err: any) {
-      setErrorMsg("Failed to send message. Please contact us via phone or WhatsApp.");
+      setErrorMsg(err.message || "Failed to send message. Please contact us via phone or WhatsApp.");
     } finally {
       setIsSubmitting(false);
     }
@@ -185,14 +213,34 @@ export default function ContactPage() {
             </p>
 
             {isSuccess ? (
-              <div className="py-12 text-center space-y-3">
+              <div className="py-12 text-center space-y-4">
                 <div className="w-16 h-16 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center mx-auto">
                   <CheckCircle2 className="w-10 h-10" />
                 </div>
                 <h4 className="text-xl font-bold text-white">Message Sent Successfully!</h4>
                 <p className="text-sm text-slate-300 max-w-sm mx-auto">
-                  Thank you for reaching out. We will connect with you via phone shortly.
+                  Thank you for reaching out. Our team has recorded your message and will connect with you shortly.
                 </p>
+                {whatsappUrl && (
+                  <a
+                    href={whatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center justify-center gap-2 py-2.5 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition"
+                  >
+                    <MessageCircle className="w-4 h-4" />
+                    <span>Also Send Directly on WhatsApp</span>
+                  </a>
+                )}
+                <div>
+                  <button
+                    type="button"
+                    onClick={() => setIsSuccess(false)}
+                    className="text-xs text-slate-400 hover:text-white underline cursor-pointer"
+                  >
+                    Send Another Message
+                  </button>
+                </div>
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-5">
@@ -304,6 +352,30 @@ export default function ContactPage() {
             />
           </div>
         </div>
+
+        {/* Frequently Asked Questions Section */}
+        <section id="faq" className="mt-16 pt-12 border-t border-[#1C293A]">
+          <div className="text-center max-w-2xl mx-auto mb-10">
+            <div className="inline-block text-xs font-black tracking-widest text-[#ED0000] uppercase bg-red-600/10 border border-red-600/20 px-3 py-1 rounded-full mb-3">
+              HELP &amp; FAQ
+            </div>
+            <h2 className="text-2xl sm:text-3xl font-black text-white">
+              Frequently Asked Questions
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {FAQS.map((item, idx) => (
+              <div
+                key={idx}
+                className="bg-[#121B2A] border border-[#273549] rounded-2xl p-6 space-y-2"
+              >
+                <h3 className="text-base font-bold text-white">{item.q}</h3>
+                <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">{item.a}</p>
+              </div>
+            ))}
+          </div>
+        </section>
 
         {/* Leadership Contact Section */}
         <div className="mt-20 pt-12 border-t border-[#1C293A]">

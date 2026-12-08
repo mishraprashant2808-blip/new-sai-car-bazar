@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { Search, FileText, BadgePercent, Headphones, ArrowRight, CheckCircle2, Facebook, Instagram, Youtube, Phone, Mail, MapPin } from "lucide-react";
+import { Search, FileText, BadgePercent, Headphones, ArrowRight, CheckCircle2, Instagram, Phone, MapPin, MessageCircle, Smartphone } from "lucide-react";
 
 export default function Footer() {
   const [emailSub, setEmailSub] = useState("");
@@ -82,20 +82,33 @@ export default function Footer() {
               New Sai Car Bazar is your trusted destination for quality pre-owned vehicles. We offer transparent pricing, certified multi-point inspection, and a stress-free buying experience.
             </p>
             <div className="flex items-center space-x-3 text-slate-400">
-              <a href="#" className="w-9 h-9 rounded-full bg-[#162032] flex items-center justify-center hover:bg-[#ED0000] hover:text-white transition" title="Facebook">
-                <Facebook className="w-4 h-4" />
-              </a>
               <a
                 href="https://www.instagram.com/sai_car_deals/"
                 target="_blank"
                 rel="noopener noreferrer"
+                aria-label="Follow New Sai Car Bazar on Instagram"
                 className="w-9 h-9 rounded-full bg-[#162032] flex items-center justify-center hover:bg-gradient-to-tr hover:from-amber-500 hover:via-rose-500 hover:to-purple-600 hover:text-white transition group"
                 title="Follow @sai_car_deals on Instagram"
               >
                 <Instagram className="w-4 h-4 group-hover:scale-110 transition-transform" />
               </a>
-              <a href="#" className="w-9 h-9 rounded-full bg-[#162032] flex items-center justify-center hover:bg-[#ED0000] hover:text-white transition" title="YouTube">
-                <Youtube className="w-4 h-4" />
+              <a
+                href="https://wa.me/918172946630"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Chat with New Sai Car Bazar on WhatsApp"
+                className="w-9 h-9 rounded-full bg-[#162032] flex items-center justify-center hover:bg-emerald-600 hover:text-white transition"
+                title="Chat on WhatsApp"
+              >
+                <MessageCircle className="w-4 h-4" />
+              </a>
+              <a
+                href="tel:+918858982362"
+                aria-label="Call New Sai Car Bazar Showroom"
+                className="w-9 h-9 rounded-full bg-[#162032] flex items-center justify-center hover:bg-[#ED0000] hover:text-white transition"
+                title="Call +91 8858982362"
+              >
+                <Phone className="w-4 h-4" />
               </a>
             </div>
           </div>
@@ -152,7 +165,7 @@ export default function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href="/finance" className="hover:text-[#ED0000] transition">
+                <Link href="/sell-my-car" className="hover:text-[#ED0000] transition">
                   Car Value Estimator
                 </Link>
               </li>
@@ -192,6 +205,7 @@ export default function Footer() {
                 <input
                   type="email"
                   required
+                  aria-label="Email address for new arrival alerts"
                   value={emailSub}
                   onChange={(e) => setEmailSub(e.target.value)}
                   placeholder="Your email"
@@ -199,6 +213,7 @@ export default function Footer() {
                 />
                 <button
                   type="submit"
+                  aria-label="Subscribe for new arrival alerts"
                   className="bg-[#ED0000] hover:bg-[#D10000] text-white px-4 py-2.5 rounded-r-md transition flex items-center justify-center shrink-0 cursor-pointer"
                   title="Subscribe"
                 >
@@ -228,6 +243,13 @@ export default function Footer() {
                 <Phone className="w-3.5 h-3.5 text-[#ED0000] shrink-0" />
                 <span>+91 8858982362</span>
               </div>
+              <a
+                href="/download-app"
+                className="mt-3 inline-flex items-center gap-2 bg-[#162032] hover:bg-[#ED0000] text-white border border-[#273549] hover:border-[#ED0000] px-3.5 py-2 rounded-lg text-xs font-bold transition shadow-sm"
+              >
+                <Smartphone className="w-3.5 h-3.5 text-emerald-400" />
+                <span>Download Android App (.APK)</span>
+              </a>
             </div>
           </div>
         </div>

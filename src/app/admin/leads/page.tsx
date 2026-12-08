@@ -7,13 +7,8 @@ import {
   DollarSign,
   Phone,
   MessageCircle,
-  Mail,
-  Calendar,
-  CheckCircle,
-  Clock,
   Car,
 } from "lucide-react";
-import { DataStore } from "@/lib/data/store";
 import { Lead, FinanceLead, SellCarRequest, LeadStatus } from "@/types";
 import { formatPriceINR, createWhatsAppUrl, createPhoneCallUrl } from "@/lib/utils";
 
@@ -40,9 +35,9 @@ export default function AdminLeadsPage() {
     } catch (err) {
       console.error("Failed to load leads from API, falling back:", err);
     }
-    setLeads(DataStore.getLeads());
-    setFinanceLeads(DataStore.getFinanceLeads());
-    setSellRequests(DataStore.getSellCarRequests());
+    setLeads([]);
+    setFinanceLeads([]);
+    setSellRequests([]);
     setIsLoading(false);
   };
 
@@ -163,7 +158,7 @@ export default function AdminLeadsPage() {
 
                     {lead.message && (
                       <p className="text-xs text-slate-400 italic bg-[#162032] p-3 rounded-lg border border-[#273549]">
-                        "{lead.message}"
+                        &quot;{lead.message}&quot;
                       </p>
                     )}
 
@@ -339,7 +334,7 @@ export default function AdminLeadsPage() {
 
                     {sReq.description && (
                       <p className="text-xs text-slate-400 italic">
-                        "{sReq.description}"
+                        &quot;{sReq.description}&quot;
                       </p>
                     )}
                   </div>

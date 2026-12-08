@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { DataStore } from "@/lib/data/store";
+import { ServerStore } from "@/lib/data/serverStore";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { supabase } from "@/lib/supabase/client";
 import { checkRateLimit } from "@/lib/rateLimit";
+import { sanitizePostgrestValue } from "@/lib/utils";
 
 function sanitizeRegNumber(str: string): string {
   return str.replace(/[^a-zA-Z0-9]/g, "").toUpperCase();
@@ -44,14 +45,14 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    const cleanQ = query.trim().toUpperCase();
+    const cleanQ = sanitizePostgrestValue(query).toUpperCase();
     const sanitizedCleanQ = sanitizeRegNumber(cleanQ);
 
     let match: any = null;
 
     // 1. Try Supabase query
     const client = supabaseAdmin || supabase;
-    if (client) {
+    if (client && cleanQ.length >= 4) {
       try {
         const queryPromise = client
           .from("agreements")
@@ -65,13 +66,13 @@ export async function GET(req: NextRequest) {
           match = data;
         }
       } catch {
-        // Fallback to DataStore
+        // Fallback to ServerStore
       }
     }
 
-    // 2. Fallback to DataStore if not found in Supabase
+    // 2. Fallback to ServerStore if not found in Supabase
     if (!match) {
-      const allDeeds = DataStore.getAgreements();
+      const allDeeds = ServerStore.getAgreements();
       match = allDeeds.find((d) => {
         const dDeed = d.deed_number.toUpperCase();
         const dReg = sanitizeRegNumber(d.reg_number);

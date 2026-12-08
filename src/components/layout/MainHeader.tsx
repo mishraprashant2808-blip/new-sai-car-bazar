@@ -45,6 +45,7 @@ export default function MainHeader({ onOpenWishlist }: MainHeaderProps) {
           <button
             type="button"
             onClick={onOpenWishlist}
+            aria-label={`Open saved wishlist (${wishlistCount} vehicles)`}
             className="relative flex items-center text-slate-200 hover:text-white transition group p-1"
             title="Saved Wishlist Vehicles"
           >

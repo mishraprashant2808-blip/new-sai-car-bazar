@@ -1,7 +1,6 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState } from "react";
-import { Vehicle } from "@/types";
 
 interface WishlistContextType {
   wishlistIds: string[];

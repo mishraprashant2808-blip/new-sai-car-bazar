@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { supabase } from "@/lib/supabase/client";
-import { DataStore } from "@/lib/data/store";
+import { ServerStore } from "@/lib/data/serverStore";
 import { sellCarSchema } from "@/lib/validation/sell-car";
 import { checkRateLimit } from "@/lib/rateLimit";
 
@@ -78,7 +78,7 @@ export async function POST(req: Request) {
               mileage: data.mileage,
               fuel_type: data.fuel_type || null,
               transmission: data.transmission || null,
-              registration: null,
+              registration: data.registration || null,
               expected_price: data.expected_price || null,
               name: data.name,
               phone: data.phone,
@@ -95,7 +95,7 @@ export async function POST(req: Request) {
         const { data: inserted, error } = await withTimeout(insertPromise, 1500);
 
         if (!error && inserted) {
-          DataStore.createSellCarRequest(data as any);
+          ServerStore.createSellCarRequest(data as any);
           return NextResponse.json({
             success: true,
             data: inserted,
@@ -104,11 +104,11 @@ export async function POST(req: Request) {
           });
         }
       } catch {
-        // Fallback to DataStore when Supabase cloud is unreachable
+        // Fallback to ServerStore when Supabase cloud is unreachable
       }
     }
 
-    DataStore.createSellCarRequest(data as any);
+    ServerStore.createSellCarRequest(data as any);
     return NextResponse.json({
       success: true,
       whatsappUrl,

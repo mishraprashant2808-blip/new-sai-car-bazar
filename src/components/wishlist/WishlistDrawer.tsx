@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { X, Trash2, ArrowRight, MessageCircle } from "lucide-react";
+import { X, Trash2, MessageCircle } from "lucide-react";
 import { useWishlist } from "@/context/WishlistContext";
 import { DataStore } from "@/lib/data/store";
 import { formatPriceINR, formatKM, createWhatsAppUrl } from "@/lib/utils";
@@ -21,7 +21,12 @@ export default function WishlistDrawer({ isOpen, onClose }: WishlistDrawerProps)
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 overflow-hidden">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Saved Wishlist"
+      className="fixed inset-0 z-50 overflow-hidden"
+    >
       {/* Backdrop */}
       <div 
         className="absolute inset-0 bg-black/70 backdrop-blur-sm transition-opacity"
@@ -39,7 +44,9 @@ export default function WishlistDrawer({ isOpen, onClose }: WishlistDrawerProps)
               </span>
             </div>
             <button
+              type="button"
               onClick={onClose}
+              aria-label="Close wishlist drawer"
               className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-white/10 transition"
             >
               <X className="w-5 h-5" />

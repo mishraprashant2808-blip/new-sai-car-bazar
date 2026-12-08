@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { supabase } from "@/lib/supabase/client";
-import { DataStore } from "@/lib/data/store";
+import { ServerStore } from "@/lib/data/serverStore";
 import { leadSchema } from "@/lib/validation/lead";
 import { checkRateLimit } from "@/lib/rateLimit";
+import { isValidUuid } from "@/lib/utils";
 
 function withTimeout<T>(promise: PromiseLike<T>, ms = 1500): Promise<T> {
   return Promise.race([
@@ -71,7 +72,7 @@ export async function POST(req: Request) {
               phone,
               email: email || null,
               message: message || null,
-              vehicle_id: vehicle_id || null,
+              vehicle_id: isValidUuid(vehicle_id) ? vehicle_id : null,
               source: source || "website_modal",
               status: "NEW",
             },
@@ -82,7 +83,7 @@ export async function POST(req: Request) {
         const { data, error } = await withTimeout(insertPromise, 1500);
 
         if (!error && data) {
-          DataStore.createLead({ name, phone, email, message, vehicle_id, source });
+          ServerStore.createLead({ name, phone, email, message, vehicle_id, source });
           return NextResponse.json({
             success: true,
             data,
@@ -91,11 +92,11 @@ export async function POST(req: Request) {
           });
         }
       } catch {
-        // Supabase unreachable/paused - fallback to DataStore
+        // Supabase unreachable/paused - fallback to ServerStore
       }
     }
 
-    DataStore.createLead({ name, phone, email, message, vehicle_id, source });
+    ServerStore.createLead({ name, phone, email, message, vehicle_id, source });
     return NextResponse.json({
       success: true,
       whatsappUrl,

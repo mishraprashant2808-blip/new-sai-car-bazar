@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { verifyAdminToken, SESSION_COOKIE_NAME } from "@/lib/adminAuth";
+import { verifyAdminToken, SESSION_COOKIE_NAME, isAllowedAdminEmail } from "@/lib/adminAuth";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export async function GET(req: NextRequest) {
@@ -24,7 +24,7 @@ export async function GET(req: NextRequest) {
         new Promise<any>((_, reject) => setTimeout(() => reject(new Error("Supabase timeout")), 1500)),
       ]);
 
-      if (user) {
+      if (user && isAllowedAdminEmail(user.email)) {
         return NextResponse.json({
           authenticated: true,
           email: user.email,

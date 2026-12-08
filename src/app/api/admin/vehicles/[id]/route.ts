@@ -3,6 +3,7 @@ import { DataStore } from "@/lib/data/store";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { supabase } from "@/lib/supabase/client";
 import { requireAdminAuth } from "@/lib/adminAuth";
+import { sanitizePostgrestValue } from "@/lib/utils";
 
 function withTimeout<T>(promise: PromiseLike<T>, ms = 1500): Promise<T> {
   return Promise.race([
@@ -17,10 +18,11 @@ export async function GET(
 ) {
   try {
     const { id } = await params;
+    const safeId = sanitizePostgrestValue(id);
 
     // First try live Supabase
     const client = supabaseAdmin || supabase;
-    if (client) {
+    if (client && safeId) {
       try {
         const query = client
           .from("vehicles")
@@ -30,7 +32,7 @@ export async function GET(
             model:models(*),
             images:vehicle_images(*)
           `)
-          .or(`id.eq.${id},slug.eq.${id}`)
+          .or(`id.eq.${safeId},slug.eq.${safeId}`)
           .maybeSingle();
 
         const { data, error } = await withTimeout(query, 1500);
@@ -71,6 +73,7 @@ export async function PUT(
 
   try {
     const { id } = await params;
+    const safeId = sanitizePostgrestValue(id);
     const body = await request.json();
 
     // 1. Update in DataStore cache
@@ -107,7 +110,7 @@ export async function PUT(
         const updatePromise = client
           .from("vehicles")
           .update(dbUpdates)
-          .or(`id.eq.${id},slug.eq.${id}`);
+          .or(`id.eq.${safeId},slug.eq.${safeId}`);
 
         const { error: dbError } = await withTimeout(updatePromise, 1500);
 
@@ -176,16 +179,17 @@ export async function DELETE(
 
   try {
     const { id } = await params;
+    const safeId = sanitizePostgrestValue(id);
 
     // 1. Delete in DataStore
     DataStore.deleteVehicle(id);
 
     // 2. Delete in Supabase if available
     const client = supabaseAdmin;
-    if (client) {
+    if (client && safeId) {
       try {
-        await withTimeout(client.from("vehicle_images").delete().eq("vehicle_id", id), 1500);
-        await withTimeout(client.from("vehicles").delete().or(`id.eq.${id},slug.eq.${id}`), 1500);
+        await withTimeout(client.from("vehicle_images").delete().eq("vehicle_id", safeId), 1500);
+        await withTimeout(client.from("vehicles").delete().or(`id.eq.${safeId},slug.eq.${safeId}`), 1500);
       } catch (dbErr) {
         // Safe ignore
       }
