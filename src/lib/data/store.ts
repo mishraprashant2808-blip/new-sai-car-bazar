@@ -304,7 +304,17 @@ export const DataStore = {
   updateVehicle(id: string, updates: Partial<Vehicle> & { imageUrl?: string; make_name?: string; model_name?: string }): Vehicle | undefined {
     const list = getVehiclesCache();
     const idx = list.findIndex(v => v.id === id || v.slug === id);
-    if (idx === -1) return undefined;
+    if (idx === -1) {
+      if (updates.slug || updates.stock_number || updates.variant || updates.price !== undefined) {
+        return this.addVehicle({
+          ...(updates as any),
+          id,
+          slug: updates.slug || id,
+          stock_number: updates.stock_number || `NSCB-${Date.now().toString().slice(-4)}`,
+        });
+      }
+      return undefined;
+    }
 
     const make = updates.make
       || (updates.make_id ? makesCache.find(m => m.id === updates.make_id) : undefined)

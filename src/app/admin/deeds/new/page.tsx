@@ -236,10 +236,10 @@ export default function NewDeedPage() {
               <input type="text" value={form.color} onChange={e => set("color", e.target.value)} placeholder="e.g. Pearl White" className={FIELD_CLASS} />
             </FormField>
             <FormField label="निर्माण वर्ष">
-              <input type="number" value={form.mfg_year} onChange={e => set("mfg_year", e.target.value)} placeholder="2022" min="1990" max="2026" className={FIELD_CLASS} />
+              <input type="number" inputMode="numeric" step="1" value={form.mfg_year} onChange={e => set("mfg_year", e.target.value)} placeholder="2022" min="1990" max={new Date().getFullYear() + 1} className={FIELD_CLASS} />
             </FormField>
             <FormField label="पंजीकरण वर्ष">
-              <input type="number" value={form.reg_year} onChange={e => set("reg_year", e.target.value)} placeholder="2022" min="1990" max="2026" className={FIELD_CLASS} />
+              <input type="number" inputMode="numeric" step="1" value={form.reg_year} onChange={e => set("reg_year", e.target.value)} placeholder="2022" min="1990" max={new Date().getFullYear() + 1} className={FIELD_CLASS} />
             </FormField>
             <FormField label="पंजीकरण सं. (Reg. No.)" required>
               <input type="text" value={form.reg_number} onChange={e => set("reg_number", e.target.value.toUpperCase())} placeholder="UP 32 AB 1234" className={`${FIELD_CLASS} font-mono uppercase`} required />
@@ -256,7 +256,7 @@ export default function NewDeedPage() {
               <input type="text" value={form.engine_number} onChange={e => set("engine_number", e.target.value.toUpperCase())} placeholder="Full Engine Number" className={`${FIELD_CLASS} font-mono uppercase`} />
             </FormField>
             <FormField label="ओडोमीटर (km)">
-              <input type="number" value={form.odometer_reading} onChange={e => set("odometer_reading", e.target.value)} placeholder="45000" className={FIELD_CLASS} />
+              <input type="number" inputMode="numeric" step="1" min="0" value={form.odometer_reading} onChange={e => set("odometer_reading", e.target.value)} placeholder="45000" className={FIELD_CLASS} />
             </FormField>
             <FormField label="पंजीयन RTO">
               <input type="text" value={form.reg_rto} onChange={e => set("reg_rto", e.target.value)} placeholder="Barabanki RTO" className={FIELD_CLASS} />
@@ -282,7 +282,7 @@ export default function NewDeedPage() {
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
             <FormField label={`कुल ${isSale ? "विक्रय" : "क्रय"} मूल्य (₹)`} required>
-              <input type="number" value={form.total_price} onChange={e => set("total_price", e.target.value)} placeholder="650000" className={FIELD_CLASS} required />
+              <input type="number" inputMode="numeric" step="1" min="0" value={form.total_price} onChange={e => set("total_price", e.target.value)} placeholder="650000" className={FIELD_CLASS} required />
             </FormField>
             <div>
               <div className="flex items-center justify-between mb-1.5">
@@ -312,7 +312,7 @@ export default function NewDeedPage() {
               </div>
             </div>
             <FormField label="अग्रिम राशि / Advance (₹)">
-              <input type="number" value={form.advance_amount} onChange={e => set("advance_amount", e.target.value)} placeholder="50000" className={FIELD_CLASS} />
+              <input type="number" inputMode="numeric" step="1" min="0" value={form.advance_amount} onChange={e => set("advance_amount", e.target.value)} placeholder="50000" className={FIELD_CLASS} />
             </FormField>
             <div>
               <label className={LABEL_CLASS}>शेष राशि / Balance (₹)</label>

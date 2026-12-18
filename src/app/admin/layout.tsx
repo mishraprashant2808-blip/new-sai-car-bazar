@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard,
@@ -137,8 +138,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     <div className="min-h-screen bg-[#070B14] text-white flex flex-col md:flex-row">
       {/* Mobile Top Header */}
       <div className="md:hidden bg-[#0F1827] border-b border-[#273549] p-4 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <span className="text-[#ED0000] font-black text-lg">NEW SAI CAR BAZAR</span>
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-lg bg-white p-0.5 overflow-hidden shrink-0">
+            <Image src="/logo.png" alt="Sai Car Bazar Logo" width={32} height={32} className="w-full h-full object-contain" />
+          </div>
+          <span className="text-[#ED0000] font-black text-base">NEW SAI CAR BAZAR</span>
           <span className="text-[10px] bg-red-600/20 text-[#ED0000] font-bold px-1.5 py-0.5 rounded">ADMIN</span>
         </div>
         <button
@@ -158,15 +162,20 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         <div>
           {/* Logo & Dealership Badge */}
           <div className="p-6 border-b border-[#1E293B]">
-            <Link href="/admin" className="block">
-              <span className="text-xl font-black tracking-wider text-[#ED0000] uppercase block">
-                NEW SAI CAR BAZAR
-              </span>
-              <div className="flex items-center gap-1.5 mt-1">
-                <Shield className="w-3.5 h-3.5 text-emerald-400" />
-                <span className="text-[11px] font-bold text-slate-400 uppercase tracking-widest">
-                  Admin Management
+            <Link href="/admin" className="flex items-center gap-3">
+              <div className="w-11 h-11 rounded-xl bg-white p-0.5 shadow-md overflow-hidden shrink-0">
+                <Image src="/logo.png" alt="Sai Car Bazar Logo" width={44} height={44} className="w-full h-full object-contain" />
+              </div>
+              <div>
+                <span className="text-base font-black tracking-wider text-[#ED0000] uppercase block leading-tight">
+                  NEW SAI CAR BAZAR
                 </span>
+                <div className="flex items-center gap-1 mt-1">
+                  <Shield className="w-3 h-3 text-emerald-400" />
+                  <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">
+                    Admin Management
+                  </span>
+                </div>
               </div>
             </Link>
           </div>

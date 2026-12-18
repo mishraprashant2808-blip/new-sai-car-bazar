@@ -3,7 +3,7 @@ import { DataStore } from "@/lib/data/store";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { supabase } from "@/lib/supabase/client";
 import { requireAdminAuth } from "@/lib/adminAuth";
-import { sanitizePostgrestValue } from "@/lib/utils";
+import { isValidUuid, sanitizePostgrestValue } from "@/lib/utils";
 
 function withTimeout<T>(promise: PromiseLike<T>, ms = 1500): Promise<T> {
   return Promise.race([
@@ -20,10 +20,16 @@ export async function GET(
     const { id } = await params;
     const safeId = sanitizePostgrestValue(id);
 
+    const localMatch = DataStore.getVehicleById(id) || DataStore.getVehicleBySlug(id);
+
     // First try live Supabase
     const client = supabaseAdmin || supabase;
     if (client && safeId) {
       try {
+        const filterExpr = isValidUuid(safeId)
+          ? `id.eq.${safeId},slug.eq.${safeId}`
+          : `slug.eq.${safeId}`;
+
         const query = client
           .from("vehicles")
           .select(`
@@ -32,29 +38,33 @@ export async function GET(
             model:models(*),
             images:vehicle_images(*)
           `)
-          .or(`id.eq.${safeId},slug.eq.${safeId}`)
+          .or(filterExpr)
           .maybeSingle();
 
         const { data, error } = await withTimeout(query, 1500);
 
         if (!error && data) {
+          const localTime = localMatch?.updated_at ? new Date(localMatch.updated_at).getTime() : 0;
+          const remoteTime = data.updated_at ? new Date(data.updated_at).getTime() : 0;
+          if (localMatch && (!data.updated_at || localTime >= remoteTime)) {
+            return NextResponse.json({ success: true, data: localMatch });
+          }
           return NextResponse.json({ success: true, data });
         }
-      } catch (err) {
+      } catch {
         // Safe fallback
       }
     }
 
     // Fallback to DataStore
-    const vehicle = DataStore.getVehicleById(id) || DataStore.getVehicleBySlug(id);
-    if (!vehicle) {
+    if (!localMatch) {
       return NextResponse.json(
         { success: false, error: "Vehicle not found" },
         { status: 404 }
       );
     }
 
-    return NextResponse.json({ success: true, data: vehicle });
+    return NextResponse.json({ success: true, data: localMatch });
   } catch (err: any) {
     return NextResponse.json(
       { success: false, error: err.message || "Failed to fetch vehicle" },
@@ -88,9 +98,16 @@ export async function PUT(
         };
 
         if (body.variant !== undefined) dbUpdates.variant = body.variant;
-        if (body.year !== undefined) dbUpdates.year = Number(body.year);
-        if (body.price !== undefined) dbUpdates.price = Number(body.price);
-        if (body.mileage !== undefined) dbUpdates.mileage = Number(body.mileage);
+        if (body.year !== undefined && Number.isFinite(Number(body.year))) {
+          dbUpdates.year = Math.trunc(Number(body.year));
+          dbUpdates.registration_year = Math.trunc(Number(body.year));
+        }
+        if (body.price !== undefined && Number.isFinite(Number(body.price))) {
+          dbUpdates.price = Math.max(0, Number(body.price));
+        }
+        if (body.mileage !== undefined && Number.isFinite(Number(body.mileage))) {
+          dbUpdates.mileage = Math.max(0, Math.trunc(Number(body.mileage)));
+        }
         if (body.fuel_type !== undefined) dbUpdates.fuel_type = body.fuel_type;
         if (body.transmission !== undefined) dbUpdates.transmission = body.transmission;
         if (body.body_type !== undefined) dbUpdates.body_type = body.body_type;
@@ -104,27 +121,36 @@ export async function PUT(
         if (body.is_featured !== undefined) dbUpdates.is_featured = Boolean(body.is_featured);
         if (body.is_new_arrival !== undefined) dbUpdates.is_new_arrival = Boolean(body.is_new_arrival);
         if (body.is_hot_deal !== undefined) dbUpdates.is_hot_deal = Boolean(body.is_hot_deal);
-        if (body.make_id !== undefined) dbUpdates.make_id = body.make_id;
-        if (body.model_id !== undefined) dbUpdates.model_id = body.model_id;
+        if (body.make_id !== undefined && isValidUuid(body.make_id)) dbUpdates.make_id = body.make_id;
+        if (body.model_id !== undefined && isValidUuid(body.model_id)) dbUpdates.model_id = body.model_id;
+
+        const targetSlug = sanitizePostgrestValue(updatedInStore?.slug || safeId);
+        const matchExpr = isValidUuid(safeId)
+          ? `id.eq.${safeId},slug.eq.${targetSlug}`
+          : `slug.eq.${targetSlug}`;
 
         const updatePromise = client
           .from("vehicles")
           .update(dbUpdates)
-          .or(`id.eq.${safeId},slug.eq.${safeId}`);
+          .or(matchExpr)
+          .select("id")
+          .maybeSingle();
 
-        const { error: dbError } = await withTimeout(updatePromise, 1500);
+        const { data: updatedDbRow, error: dbError } = await withTimeout(updatePromise, 1500);
 
         if (dbError) {
           console.warn("Supabase update error (cached in store):", dbError.message);
         }
 
-        // If images or imageUrl provided, sync primary image
-        if (body.imageUrl) {
+        const dbVehicleId = updatedDbRow?.id || (isValidUuid(safeId) ? safeId : null);
+
+        // If images or imageUrl provided, sync primary image for UUID vehicles
+        if (body.imageUrl && dbVehicleId) {
           const { data: existingImg } = await withTimeout(
             client
               .from("vehicle_images")
               .select("id")
-              .eq("vehicle_id", id)
+              .eq("vehicle_id", dbVehicleId)
               .eq("is_primary", true)
               .maybeSingle(),
             1500
@@ -134,14 +160,14 @@ export async function PUT(
             await withTimeout(
               client
                 .from("vehicle_images")
-                .update({ image_url: body.imageUrl, updated_at: new Date().toISOString() })
+                .update({ image_url: body.imageUrl })
                 .eq("id", existingImg.id),
               1500
             );
           } else {
             await withTimeout(
               client.from("vehicle_images").insert({
-                vehicle_id: id,
+                vehicle_id: dbVehicleId,
                 image_url: body.imageUrl,
                 storage_path: "cars/photo.webp",
                 alt_text: body.variant || "Vehicle Photo",
@@ -186,10 +212,10 @@ export async function DELETE(
 
     // 2. Delete in Supabase if available
     const client = supabaseAdmin;
-    if (client && safeId) {
+    if (client && safeId && isValidUuid(safeId)) {
       try {
         await withTimeout(client.from("vehicle_images").delete().eq("vehicle_id", safeId), 1500);
-        await withTimeout(client.from("vehicles").delete().or(`id.eq.${safeId},slug.eq.${safeId}`), 1500);
+        await withTimeout(client.from("vehicles").delete().eq("id", safeId), 1500);
       } catch (dbErr) {
         // Safe ignore
       }

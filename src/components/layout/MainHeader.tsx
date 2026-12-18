@@ -2,6 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { User, Heart } from "lucide-react";
 import { useWishlist } from "@/context/WishlistContext";
 import LiveSearchAutocomplete from "@/components/search/LiveSearchAutocomplete";
@@ -16,14 +17,26 @@ export default function MainHeader({ onOpenWishlist }: MainHeaderProps) {
   return (
     <header className="bg-[#0F1827] text-white border-b border-[#1E293B] sticky top-0 z-40">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5 flex items-center justify-between gap-4">
-        {/* Logo */}
-        <Link href="/" className="flex-shrink-0 group">
-          <span className="text-xl sm:text-2xl md:text-3xl font-black tracking-wider text-[#ED0000] uppercase font-sans drop-shadow-sm group-hover:opacity-90 transition-opacity">
-            NEW SAI CAR BAZAR
-          </span>
-          <span className="block text-[10px] text-slate-400 tracking-widest uppercase font-medium">
-            Barabanki • Quality Pre-Owned
-          </span>
+        {/* Official Logo & Brand */}
+        <Link href="/" className="flex items-center gap-3 flex-shrink-0 group">
+          <div className="w-11 h-11 sm:w-13 sm:h-13 rounded-xl bg-white p-0.5 shadow-md border border-amber-500/30 overflow-hidden shrink-0 flex items-center justify-center group-hover:scale-105 transition-transform">
+            <Image
+              src="/logo.png"
+              alt="New Sai Car Bazar Official Logo"
+              width={52}
+              height={52}
+              className="w-full h-full object-contain"
+              priority
+            />
+          </div>
+          <div>
+            <span className="text-lg sm:text-2xl md:text-[26px] font-black tracking-wider text-[#ED0000] uppercase font-sans drop-shadow-sm group-hover:opacity-90 transition-opacity leading-none block">
+              NEW SAI CAR BAZAR
+            </span>
+            <span className="block text-[9px] sm:text-[10px] text-slate-400 tracking-widest uppercase font-medium mt-0.5">
+              Barabanki • Quality Pre-Owned
+            </span>
+          </div>
         </Link>
 
         {/* Live Search Autocomplete - Center */}

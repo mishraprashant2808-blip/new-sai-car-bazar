@@ -85,7 +85,7 @@ console.log("\n--- 5. Testing Vehicle Edit & Price Persistence Logic ---");
 const editPageContent = readFileSync(resolve('src/app/admin/inventory/[id]/edit/page.tsx'), 'utf-8');
 assert("Edit page passes make object and ID", editPageContent.includes('make: makeObj'));
 assert("Edit page passes model object and name", editPageContent.includes('model: modelObj') && editPageContent.includes('model_name: modelObj.name'));
-assert("Edit page parses price as Number", editPageContent.includes('price: Number(price)'));
+assert("Edit page parses price cleanly without step=5000", editPageContent.includes('price: parsedPrice') && !editPageContent.includes('step="5000"') && !editPageContent.includes('step="500"'));
 assert("Edit page updates DataStore with full data contract", editPageContent.includes('DataStore.updateVehicle(id, updatedData)'));
 
 const storeContent = readFileSync(resolve('src/lib/data/store.ts'), 'utf-8');

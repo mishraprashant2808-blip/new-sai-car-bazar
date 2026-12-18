@@ -1,13 +1,13 @@
 // New Sai Car Bazar - Production Service Worker
 // Version: nscb-pwa-v1.0.0
 
-const CACHE_NAME = 'nscb-pwa-v1';
+const CACHE_NAME = 'nscb-pwa-v2';
 const OFFLINE_URL = '/offline';
 
 const PRECACHE_ASSETS = [
   '/',
   OFFLINE_URL,
-  '/icon.svg',
+  '/logo.png',
   '/icons/icon-192x192.png',
   '/icons/icon-512x512.png',
   '/icons/apple-touch-icon.png',

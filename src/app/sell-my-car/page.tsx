@@ -8,12 +8,12 @@ import { sellCarSchema } from "@/lib/validation/sell-car";
 export default function SellMyCarPage() {
   const [make, setMake] = useState("");
   const [model, setModel] = useState("");
-  const [year, setYear] = useState<number>(2020);
-  const [mileage, setMileage] = useState<number>(45000);
+  const [year, setYear] = useState<string>("2020");
+  const [mileage, setMileage] = useState<string>("45000");
   const [fuelType, setFuelType] = useState("Petrol");
   const [transmission, setTransmission] = useState("Manual");
   const [registration, setRegistration] = useState("");
-  const [expectedPrice, setExpectedPrice] = useState<number>(500000);
+  const [expectedPrice, setExpectedPrice] = useState<string>("500000");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
@@ -209,11 +209,13 @@ export default function SellMyCarPage() {
                     <label className="block text-xs font-semibold text-slate-300 mb-1">Manufacturing Year *</label>
                     <input
                       type="number"
+                      inputMode="numeric"
+                      step="1"
                       required
-                      min={1995}
-                      max={new Date().getFullYear()}
+                      min={1990}
+                      max={new Date().getFullYear() + 1}
                       value={year}
-                      onChange={(e) => setYear(Number(e.target.value))}
+                      onChange={(e) => setYear(e.target.value)}
                       className="w-full bg-[#162032] border border-[#273549] rounded-lg px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-[#ED0000]"
                     />
                   </div>
@@ -222,10 +224,12 @@ export default function SellMyCarPage() {
                     <label className="block text-xs font-semibold text-slate-300 mb-1">Kilometers Driven *</label>
                     <input
                       type="number"
+                      inputMode="numeric"
+                      step="1"
                       required
                       min={0}
                       value={mileage}
-                      onChange={(e) => setMileage(Number(e.target.value))}
+                      onChange={(e) => setMileage(e.target.value)}
                       className="w-full bg-[#162032] border border-[#273549] rounded-lg px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-[#ED0000]"
                     />
                   </div>
@@ -272,9 +276,11 @@ export default function SellMyCarPage() {
                     <label className="block text-xs font-semibold text-slate-300 mb-1">Expected Price (₹)</label>
                     <input
                       type="number"
-                      min={10000}
+                      inputMode="numeric"
+                      step="1"
+                      min={1000}
                       value={expectedPrice}
-                      onChange={(e) => setExpectedPrice(Number(e.target.value))}
+                      onChange={(e) => setExpectedPrice(e.target.value)}
                       placeholder="e.g. 450000"
                       className="w-full bg-[#162032] border border-[#273549] rounded-lg px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-[#ED0000]"
                     />

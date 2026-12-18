@@ -11,14 +11,20 @@ import { getAppropriateCarPhoto } from "@/lib/utils";
 
 export default function AdminNewVehiclePage() {
   const router = useRouter();
-  const makes = DataStore.getMakes();
+  const [makes, setMakes] = useState(() => DataStore.getMakes());
+
+  React.useEffect(() => {
+    DataStore.fetchMakesLive().then((live) => {
+      if (live && live.length > 0) setMakes(live);
+    }).catch(() => {});
+  }, []);
 
   const [makeId, setMakeId] = useState(makes[0]?.id || "");
   const [modelName, setModelName] = useState("");
   const [variant, setVariant] = useState("");
-  const [year, setYear] = useState<number>(2023);
-  const [price, setPrice] = useState<number>(1500000);
-  const [mileage, setMileage] = useState<number>(25000);
+  const [year, setYear] = useState<string>("2023");
+  const [price, setPrice] = useState<string>("1500000");
+  const [mileage, setMileage] = useState<string>("25000");
   const [fuelType, setFuelType] = useState<FuelType>("DIESEL");
   const [transmission, setTransmission] = useState<TransmissionType>("AUTOMATIC");
   const [bodyType, setBodyType] = useState<BodyType>("SUV");
@@ -198,11 +204,13 @@ export default function AdminNewVehiclePage() {
               <label className="block text-xs font-semibold text-slate-300 mb-1">Year of Manufacture *</label>
               <input
                 type="number"
+                inputMode="numeric"
+                step="1"
                 required
-                min={2005}
-                max={2026}
+                min={1990}
+                max={new Date().getFullYear() + 1}
                 value={year}
-                onChange={(e) => setYear(Number(e.target.value))}
+                onChange={(e) => setYear(e.target.value)}
                 className="w-full bg-[#162032] border border-[#273549] rounded-lg px-3.5 py-2.5 text-sm text-white"
               />
             </div>
@@ -211,10 +219,12 @@ export default function AdminNewVehiclePage() {
               <label className="block text-xs font-semibold text-slate-300 mb-1">Showroom Price (₹) *</label>
               <input
                 type="number"
+                inputMode="numeric"
+                step="1"
                 required
-                min={50000}
+                min={0}
                 value={price}
-                onChange={(e) => setPrice(Number(e.target.value))}
+                onChange={(e) => setPrice(e.target.value)}
                 className="w-full bg-[#162032] border border-[#273549] rounded-lg px-3.5 py-2.5 text-sm text-white"
               />
             </div>
@@ -223,10 +233,12 @@ export default function AdminNewVehiclePage() {
               <label className="block text-xs font-semibold text-slate-300 mb-1">Kilometers Driven *</label>
               <input
                 type="number"
+                inputMode="numeric"
+                step="1"
                 required
                 min={0}
                 value={mileage}
-                onChange={(e) => setMileage(Number(e.target.value))}
+                onChange={(e) => setMileage(e.target.value)}
                 className="w-full bg-[#162032] border border-[#273549] rounded-lg px-3.5 py-2.5 text-sm text-white"
               />
             </div>
@@ -277,6 +289,8 @@ export default function AdminNewVehiclePage() {
                 <option value="SEDAN">Sedan</option>
                 <option value="HATCHBACK">Hatchback</option>
                 <option value="MUV">MUV</option>
+                <option value="COUPE">Coupe</option>
+                <option value="CONVERTIBLE">Convertible</option>
                 <option value="LUXURY">Luxury</option>
               </select>
             </div>

@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import Image from "next/image";
 import { Lock, Mail, ArrowRight, ShieldCheck, AlertCircle } from "lucide-react";
 import { supabase } from "@/lib/supabase/client";
 
@@ -86,6 +87,15 @@ export default function AdminLoginPage() {
   return (
     <div className="min-h-screen bg-[#070B14] flex flex-col justify-center py-12 sm:px-6 lg:px-8">
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
+        <div className="w-20 h-20 rounded-2xl bg-white p-1.5 mx-auto mb-4 shadow-xl border border-amber-500/30 overflow-hidden">
+          <Image
+            src="/logo.png"
+            alt="New Sai Car Bazar Official Logo"
+            width={80}
+            height={80}
+            className="w-full h-full object-contain"
+          />
+        </div>
         <span className="text-2xl sm:text-3xl font-black tracking-wider text-[#ED0000] uppercase block">
           NEW SAI CAR BAZAR
         </span>

@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { Search, FileText, BadgePercent, Headphones, ArrowRight, CheckCircle2, Instagram, Phone, MapPin, MessageCircle, Smartphone } from "lucide-react";
 
 export default function Footer() {
@@ -75,9 +76,25 @@ export default function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10">
           {/* Column 1: ABOUT US */}
           <div>
-            <h3 className="text-base font-extrabold tracking-wider uppercase text-white mb-4">
-              ABOUT US
-            </h3>
+            <div className="flex items-center gap-3 mb-4">
+              <div className="w-12 h-12 rounded-xl bg-white p-0.5 shadow-md overflow-hidden shrink-0">
+                <Image
+                  src="/logo.png"
+                  alt="New Sai Car Bazar Official Logo"
+                  width={48}
+                  height={48}
+                  className="w-full h-full object-contain"
+                />
+              </div>
+              <div>
+                <h3 className="text-base font-extrabold tracking-wider uppercase text-white">
+                  NEW SAI CAR BAZAR
+                </h3>
+                <span className="text-[10px] text-amber-400 font-bold uppercase tracking-widest">
+                  Car Showroom • Barabanki
+                </span>
+              </div>
+            </div>
             <p className="text-slate-300 text-sm leading-relaxed mb-6">
               New Sai Car Bazar is your trusted destination for quality pre-owned vehicles. We offer transparent pricing, certified multi-point inspection, and a stress-free buying experience.
             </p>

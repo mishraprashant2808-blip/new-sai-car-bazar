@@ -63,13 +63,13 @@ export default function EditVehiclePage({
   const [makes, setMakes] = useState<Make[]>([]);
   const [vehicle, setVehicle] = useState<Vehicle | null>(null);
 
-  // Form State
+  // Form State (numeric fields kept as strings during editing to avoid cursor/leading-zero/step issues)
   const [makeId, setMakeId] = useState("");
   const [modelName, setModelName] = useState("");
   const [variant, setVariant] = useState("");
-  const [year, setYear] = useState<number>(2023);
-  const [price, setPrice] = useState<number>(1500000);
-  const [mileage, setMileage] = useState<number>(25000);
+  const [year, setYear] = useState<string>("2023");
+  const [price, setPrice] = useState<string>("1500000");
+  const [mileage, setMileage] = useState<string>("25000");
   const [fuelType, setFuelType] = useState<FuelType>("DIESEL");
   const [transmission, setTransmission] = useState<TransmissionType>("AUTOMATIC");
   const [bodyType, setBodyType] = useState<BodyType>("SUV");
@@ -88,12 +88,29 @@ export default function EditVehiclePage({
 
   // Load makes and vehicle
   useEffect(() => {
-    const loadedMakes = DataStore.getMakes();
-    setMakes(loadedMakes);
+    let active = true;
 
     async function loadVehicle() {
       setIsLoading(true);
       setErrorMsg("");
+
+      const loadedMakes = await DataStore.fetchMakesLive().catch(() => DataStore.getMakes());
+      if (active) {
+        setMakes(loadedMakes.length > 0 ? loadedMakes : DataStore.getMakes());
+      }
+
+      const mergeMakeOption = (v: Vehicle) => {
+        if (!v.make || !active) return;
+        setMakes((prev) => {
+          const exists = prev.some(
+            (m) => m.id === v.make_id || m.id === v.make?.id
+          );
+          if (exists) return prev;
+          return [...prev, v.make!];
+        });
+      };
+
+      const localVehicle = DataStore.getVehicleById(id) || DataStore.getVehicleBySlug(id);
 
       try {
         // Try to fetch via API first
@@ -101,43 +118,61 @@ export default function EditVehiclePage({
         if (res.ok) {
           const json = await res.json();
           if (json.success && json.data) {
-            populateForm(json.data);
-            setIsLoading(false);
+            const remoteV = json.data as Vehicle;
+            const localTime = localVehicle?.updated_at ? new Date(localVehicle.updated_at).getTime() : 0;
+            const remoteTime = remoteV.updated_at ? new Date(remoteV.updated_at).getTime() : 0;
+            const chosen = localVehicle && (!remoteV.updated_at || localTime >= remoteTime)
+              ? localVehicle
+              : remoteV;
+            mergeMakeOption(chosen);
+            if (active) {
+              populateForm(chosen, loadedMakes);
+              setIsLoading(false);
+            }
             return;
           }
         }
 
         // Fallback to local DataStore
-        const storeVehicle = DataStore.getVehicleById(id) || DataStore.getVehicleBySlug(id);
-        if (storeVehicle) {
-          populateForm(storeVehicle);
-        } else {
+        if (localVehicle && active) {
+          mergeMakeOption(localVehicle);
+          populateForm(localVehicle, loadedMakes);
+        } else if (active) {
           setErrorMsg("Vehicle not found. It may have been removed or the ID is invalid.");
         }
       } catch (err: any) {
         // Fallback to DataStore on network failure
-        const storeVehicle = DataStore.getVehicleById(id) || DataStore.getVehicleBySlug(id);
-        if (storeVehicle) {
-          populateForm(storeVehicle);
-        } else {
+        if (localVehicle && active) {
+          mergeMakeOption(localVehicle);
+          populateForm(localVehicle, loadedMakes);
+        } else if (active) {
           setErrorMsg(err.message || "Failed to load vehicle details.");
         }
       } finally {
-        setIsLoading(false);
+        if (active) setIsLoading(false);
       }
     }
 
     loadVehicle();
+    return () => {
+      active = false;
+    };
   }, [id]);
 
-  const populateForm = (v: Vehicle) => {
+  const populateForm = (v: Vehicle, availableMakes: Make[] = makes) => {
     setVehicle(v);
-    setMakeId(v.make_id || "");
-    setModelName(v.model?.name || "");
+    const matchedMake =
+      availableMakes.find((m) => m.id === v.make_id) ||
+      availableMakes.find(
+        (m) => v.make?.slug && m.slug.toLowerCase() === v.make.slug.toLowerCase()
+      ) ||
+      v.make;
+    setMakeId(matchedMake?.id || v.make_id || availableMakes[0]?.id || "");
+    setModelName(v.model?.name || v.variant || "");
     setVariant(v.variant || "");
-    setYear(v.year || 2023);
-    setPrice(v.price || 0);
-    setMileage(v.mileage || 0);
+    setYear(v.year !== undefined && v.year !== null ? String(v.year) : "2023");
+    setPrice(v.price !== undefined && v.price !== null ? String(Math.round(Number(v.price))) : "0");
+    setMileage(v.mileage !== undefined && v.mileage !== null ? String(Math.round(Number(v.mileage))) : "0");
     setFuelType(v.fuel_type || "DIESEL");
     setTransmission(v.transmission || "AUTOMATIC");
     setBodyType(v.body_type || "SUV");
@@ -176,26 +211,50 @@ export default function EditVehiclePage({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsSaving(true);
     setErrorMsg("");
     setSuccessMsg("");
 
-    const selectedMakeObj = makes.find((m) => m.id === makeId);
-    const finalPhoto = imageUrl.trim() || getAppropriateCarPhoto(selectedMakeObj?.name, modelName || variant, bodyType);
+    const parsedYear = parseInt(year, 10);
+    const parsedPrice = Math.round(Number(price));
+    const parsedMileage = parseInt(mileage, 10);
+    const maxAllowedYear = new Date().getFullYear() + 1;
 
-    const makeObj: Make = selectedMakeObj || {
+    if (!Number.isFinite(parsedYear) || parsedYear < 1990 || parsedYear > maxAllowedYear) {
+      setErrorMsg(`Please enter a valid manufacturing year between 1990 and ${maxAllowedYear}.`);
+      return;
+    }
+    if (!Number.isFinite(parsedPrice) || parsedPrice < 0) {
+      setErrorMsg("Please enter a valid price in ₹ INR.");
+      return;
+    }
+    if (!Number.isFinite(parsedMileage) || parsedMileage < 0) {
+      setErrorMsg("Please enter a valid odometer reading in KM.");
+      return;
+    }
+
+    setIsSaving(true);
+
+    const selectedMakeObj = makes.find((m) => m.id === makeId);
+    const finalPhoto = imageUrl.trim() || getAppropriateCarPhoto(selectedMakeObj?.name || vehicle?.make?.name, modelName || variant, bodyType);
+
+    const makeObj: Make = selectedMakeObj || vehicle?.make || {
       id: makeId || "m-custom",
-      name: makes.find((m) => m.id === makeId)?.name || "Car",
-      slug: (makes.find((m) => m.id === makeId)?.name || "car").toLowerCase().replace(/\s+/g, "-"),
+      name: "Car",
+      slug: "car",
       is_active: true,
       sort_order: 99,
     };
 
-    const modelObj = {
+    const existingModels = DataStore.getModelsByMake(makeObj.id);
+    const matchedModel = existingModels.find(
+      (m) => m.name.toLowerCase() === modelName.trim().toLowerCase()
+    );
+
+    const modelObj = matchedModel || {
       id: vehicle?.model?.id || `mod-${Date.now()}`,
       make_id: makeObj.id,
-      name: modelName || variant || "Model",
-      slug: (modelName || variant || "model").toLowerCase().replace(/\s+/g, "-"),
+      name: modelName.trim() || variant.trim() || "Model",
+      slug: (modelName.trim() || variant.trim() || "model").toLowerCase().replace(/\s+/g, "-"),
       is_active: true,
     };
 
@@ -211,15 +270,15 @@ export default function EditVehiclePage({
       make_name: makeObj.name,
       model_name: modelObj.name,
       variant,
-      year: Number(year),
-      price: Number(price),
-      mileage: Number(mileage),
+      year: parsedYear,
+      price: parsedPrice,
+      mileage: parsedMileage,
       fuel_type: fuelType,
       transmission,
       body_type: bodyType,
       color,
       registration_number: regNumber,
-      registration_year: Number(year),
+      registration_year: parsedYear,
       ownership,
       insurance_validity: insurance,
       description,
@@ -475,10 +534,12 @@ export default function EditVehiclePage({
               </label>
               <input
                 type="number"
-                min="2005"
-                max="2027"
+                inputMode="numeric"
+                step="1"
+                min={1990}
+                max={new Date().getFullYear() + 1}
                 value={year}
-                onChange={(e) => setYear(Number(e.target.value))}
+                onChange={(e) => setYear(e.target.value)}
                 required
                 className="w-full bg-[#162032] border border-[#273549] rounded-lg px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-[#ED0000] transition"
               />
@@ -491,15 +552,16 @@ export default function EditVehiclePage({
                   Price (₹ INR) *
                 </label>
                 <span className="text-xs font-bold text-emerald-400">
-                  {formatPriceINR(price)}
+                  {formatPriceINR(Number(price) || 0)}
                 </span>
               </div>
               <input
                 type="number"
-                step="5000"
-                min="50000"
+                inputMode="numeric"
+                step="1"
+                min={0}
                 value={price}
-                onChange={(e) => setPrice(Number(e.target.value))}
+                onChange={(e) => setPrice(e.target.value)}
                 required
                 className="w-full bg-[#162032] border border-[#273549] rounded-lg px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-[#ED0000] transition"
               />
@@ -512,15 +574,16 @@ export default function EditVehiclePage({
                   Odometer (KM) *
                 </label>
                 <span className="text-xs text-slate-400">
-                  {formatKM(mileage)}
+                  {formatKM(Number(mileage) || 0)}
                 </span>
               </div>
               <input
                 type="number"
-                min="0"
-                step="500"
+                inputMode="numeric"
+                step="1"
+                min={0}
                 value={mileage}
-                onChange={(e) => setMileage(Number(e.target.value))}
+                onChange={(e) => setMileage(e.target.value)}
                 required
                 className="w-full bg-[#162032] border border-[#273549] rounded-lg px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-[#ED0000] transition"
               />
@@ -583,6 +646,8 @@ export default function EditVehiclePage({
                 <option value="SEDAN">Sedan</option>
                 <option value="HATCHBACK">Hatchback</option>
                 <option value="MUV">MUV</option>
+                <option value="COUPE">Coupe</option>
+                <option value="CONVERTIBLE">Convertible</option>
                 <option value="LUXURY">Luxury</option>
               </select>
             </div>
@@ -601,6 +666,7 @@ export default function EditVehiclePage({
                 <option value="RESERVED">RESERVED (Under token)</option>
                 <option value="SOLD">SOLD (Completed)</option>
                 <option value="DRAFT">DRAFT (Hidden)</option>
+                <option value="ARCHIVED">ARCHIVED</option>
               </select>
             </div>
 
