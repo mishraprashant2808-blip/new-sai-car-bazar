@@ -8,13 +8,26 @@ export default function ServiceWorkerRegister() {
   const [onlineToast, setOnlineToast] = useState(false);
 
   useEffect(() => {
+    let cleanupSW = () => {};
+
     // 1. Register Service Worker
     if (typeof window !== "undefined" && "serviceWorker" in navigator) {
+      const hadController = Boolean(navigator.serviceWorker.controller);
+      let reloading = false;
+      const handleControllerChange = () => {
+        if (hadController && !reloading) {
+          reloading = true;
+          window.location.reload();
+        }
+      };
+      navigator.serviceWorker.addEventListener("controllerchange", handleControllerChange);
+
       const registerSW = async () => {
         try {
           const reg = await navigator.serviceWorker.register("/sw.js", {
             scope: "/",
           });
+          reg.update().catch(() => {});
 
           // Check for service worker updates
           reg.addEventListener("updatefound", () => {
@@ -38,14 +51,18 @@ export default function ServiceWorkerRegister() {
       } else {
         window.addEventListener("load", registerSW);
       }
+
+      cleanupSW = () => {
+        window.removeEventListener("load", registerSW);
+        navigator.serviceWorker.removeEventListener("controllerchange", handleControllerChange);
+      };
     }
 
     // 2. Online / Offline Listener
     const handleOnline = () => {
       setOfflineToast(false);
       setOnlineToast(true);
-      const timer = setTimeout(() => setOnlineToast(false), 3000);
-      return () => clearTimeout(timer);
+      setTimeout(() => setOnlineToast(false), 3000);
     };
 
     const handleOffline = () => {
@@ -57,6 +74,7 @@ export default function ServiceWorkerRegister() {
     window.addEventListener("offline", handleOffline);
 
     return () => {
+      cleanupSW();
       window.removeEventListener("online", handleOnline);
       window.removeEventListener("offline", handleOffline);
     };

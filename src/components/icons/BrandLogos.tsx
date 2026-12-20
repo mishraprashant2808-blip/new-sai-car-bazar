@@ -10,15 +10,16 @@ interface BrandLogoAssetProps extends BrandLogoProps {
   alt: string;
 }
 
-function BrandImageLogo({ src, alt, className = "w-12 h-9 object-contain" }: BrandLogoAssetProps) {
+function BrandImageLogo({ src, alt, className = "w-full h-full object-contain" }: BrandLogoAssetProps) {
   return (
     <Image
       src={src}
       alt={alt}
-      width={120}
-      height={80}
+      width={160}
+      height={100}
+      unoptimized
+      loading="eager"
       className={className}
-      loading="lazy"
     />
   );
 }
