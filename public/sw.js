@@ -1,13 +1,23 @@
 // New Sai Car Bazar - Production Service Worker
 // Version: nscb-pwa-v1.0.0
 
-const CACHE_NAME = 'nscb-pwa-v2';
+const CACHE_NAME = 'nscb-pwa-v3';
 const OFFLINE_URL = '/offline';
 
 const PRECACHE_ASSETS = [
   '/',
   OFFLINE_URL,
   '/logo.png',
+  '/brands/suzuki.png',
+  '/brands/hyundai.png',
+  '/brands/tata.png',
+  '/brands/mahindra.png',
+  '/brands/kia.png',
+  '/brands/toyota.png',
+  '/brands/honda.png',
+  '/brands/renault.png',
+  '/brands/volkswagen.png',
+  '/brands/ford.png',
   '/icons/icon-192x192.png',
   '/icons/icon-512x512.png',
   '/icons/apple-touch-icon.png',

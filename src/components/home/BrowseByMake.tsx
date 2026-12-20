@@ -59,8 +59,8 @@ export default function BrowseByMake({ makes }: BrowseByMakeProps) {
                 href={`/inventory?make=${item.slug}`}
                 className="group flex flex-col items-center justify-center p-3.5 sm:p-4 bg-white rounded-xl border border-slate-100 shadow-[0_4px_16px_rgba(0,0,0,0.06)] hover:shadow-xl hover:border-red-200 hover:-translate-y-1 transition duration-200 text-center cursor-pointer"
               >
-                <div className="w-14 h-14 rounded-full bg-slate-50 flex items-center justify-center p-2.5 group-hover:scale-110 group-hover:bg-red-50/50 transition-all mb-2.5 shadow-sm border border-slate-100">
-                  <LogoComponent className="w-8 h-8 object-contain" />
+                <div className="w-16 h-12 rounded-xl bg-white flex items-center justify-center p-1.5 group-hover:scale-105 group-hover:bg-red-50/30 transition-all mb-2.5">
+                  <LogoComponent className="w-full h-full object-contain" />
                 </div>
                 <span className="text-xs sm:text-sm font-semibold text-slate-800 group-hover:text-[#ED0000] transition-colors leading-tight">
                   {item.name}
