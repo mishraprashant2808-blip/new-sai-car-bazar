@@ -2,11 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { supabase } from "@/lib/supabase/client";
 import { DataStore } from "@/lib/data/store";
-import { sanitizePostgrestValue } from "@/lib/utils";
+import { isValidUuid, sanitizePostgrestValue } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
-function withTimeout<T>(promise: PromiseLike<T>, ms = 1500): Promise<T> {
+function withTimeout<T>(promise: PromiseLike<T>, ms = 5000): Promise<T> {
   return Promise.race([
     Promise.resolve(promise),
     new Promise<T>((_, reject) => setTimeout(() => reject(new Error("Supabase timeout")), ms)),
@@ -25,6 +25,11 @@ export async function GET(
   const client = supabaseAdmin || supabase;
   if (client && safeSlug) {
     try {
+      // Only query id.eq when safeSlug is a valid UUID; otherwise PostgreSQL throws 22P02
+      const filterExpr = isValidUuid(safeSlug)
+        ? `slug.eq.${safeSlug},id.eq.${safeSlug}`
+        : `slug.eq.${safeSlug}`;
+
       const query = client
         .from("vehicles")
         .select(`
@@ -33,16 +38,19 @@ export async function GET(
           model:models(*),
           images:vehicle_images(*)
         `)
-        .or(`slug.eq.${safeSlug},id.eq.${safeSlug}`)
+        .or(filterExpr)
         .in("status", ["AVAILABLE", "RESERVED", "SOLD"])
         .maybeSingle();
 
-      const { data, error } = await withTimeout(query, 1500);
+      const { data, error } = await withTimeout(query, 5000);
       if (!error && data) {
+        if (Array.isArray(data.images)) {
+          data.images.sort((a: any, b: any) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
+        }
         if (localMatch) {
           const localTime = localMatch.updated_at ? new Date(localMatch.updated_at).getTime() : 0;
           const remoteTime = data.updated_at ? new Date(data.updated_at).getTime() : 0;
-          if (localTime >= remoteTime) {
+          if (localTime > remoteTime) {
             return NextResponse.json({ success: true, data: localMatch });
           }
         }

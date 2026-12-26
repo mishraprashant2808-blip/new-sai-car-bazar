@@ -90,9 +90,12 @@ export default function VehicleDetailPage({ params }: PageProps) {
 
   const isSaved = isInWishlist(vehicle.id);
 
+  const rawImages = Array.isArray(vehicle.images)
+    ? [...vehicle.images].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))
+    : [];
   const fallbackPhoto = getAppropriateCarPhoto(vehicle.make?.name, vehicle.model?.name, vehicle.body_type);
-  const images = vehicle.images.length > 0 && !vehicle.images[0]?.image_url?.includes("photo-1549399542-7e3f8b79c341") && !vehicle.images[0]?.image_url?.includes("photo-1617814076367") && !vehicle.images[0]?.image_url?.includes("photo-1533473359331") && !vehicle.images[0]?.image_url?.includes("photo-1590362891991") && !vehicle.images[0]?.image_url?.includes("photo-1605559424843")
-    ? vehicle.images
+  const images = rawImages.length > 0 && !rawImages[0]?.image_url?.includes("photo-1549399542-7e3f8b79c341") && !rawImages[0]?.image_url?.includes("photo-1617814076367") && !rawImages[0]?.image_url?.includes("photo-1533473359331") && !rawImages[0]?.image_url?.includes("photo-1590362891991") && !rawImages[0]?.image_url?.includes("photo-1605559424843")
+    ? rawImages
     : [
       {
         id: "primary",
@@ -267,10 +270,15 @@ export default function VehicleDetailPage({ params }: PageProps) {
             {/* Primary Main Image */}
             <div className="relative aspect-[16/10] rounded-2xl overflow-hidden bg-slate-900 border border-[#273549] shadow-2xl">
               <Image
-                src={currentImage.image_url}
+                src={currentImage.image_url || fallbackPhoto}
                 alt={currentImage.alt_text || vehicle.variant || "Car"}
                 fill
+                unoptimized
                 priority
+                onError={(e) => {
+                  const img = e.currentTarget as HTMLImageElement;
+                  if (img.src !== fallbackPhoto) img.src = fallbackPhoto;
+                }}
                 className="object-cover"
               />
               <div className="absolute bottom-4 left-4 bg-black/60 backdrop-blur-md px-3 py-1.5 rounded-lg text-xs text-slate-300 border border-white/10 flex items-center gap-2">
@@ -292,9 +300,10 @@ export default function VehicleDetailPage({ params }: PageProps) {
                       }`}
                   >
                     <Image
-                      src={img.image_url}
+                      src={img.image_url || fallbackPhoto}
                       alt={img.alt_text || "Thumbnail"}
                       fill
+                      unoptimized
                       className="object-cover"
                     />
                   </button>
@@ -543,9 +552,10 @@ export default function VehicleDetailPage({ params }: PageProps) {
                   <Link href={`/inventory/${simCar.slug}`} className="block">
                     <div className="relative aspect-[16/10] w-full">
                       <Image
-                        src={simCar.images[0]?.image_url && !simCar.images[0]?.image_url?.includes("photo-1549399542-7e3f8b79c341") ? simCar.images[0].image_url : getAppropriateCarPhoto(simCar.make?.name, simCar.model?.name, simCar.body_type)}
+                        src={simCar.images?.[0]?.image_url && !simCar.images[0]?.image_url?.includes("photo-1549399542-7e3f8b79c341") ? simCar.images[0].image_url : getAppropriateCarPhoto(simCar.make?.name, simCar.model?.name, simCar.body_type)}
                         alt={simCar.variant || "Car"}
                         fill
+                        unoptimized
                         className="object-cover"
                       />
                     </div>

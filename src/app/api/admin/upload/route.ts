@@ -4,8 +4,8 @@ import { requireAdminAuth } from "@/lib/adminAuth";
 import fs from "fs/promises";
 import path from "path";
 
-// Timeout wrapper for Supabase cloud calls
-function withTimeout<T>(promise: PromiseLike<T>, ms = 2000): Promise<T> {
+// Timeout wrapper for Supabase cloud calls (15s for mobile connections)
+function withTimeout<T>(promise: PromiseLike<T>, ms = 15000): Promise<T> {
   return Promise.race([
     Promise.resolve(promise),
     new Promise<T>((_, reject) => setTimeout(() => reject(new Error("Supabase storage timeout")), ms)),
@@ -56,18 +56,18 @@ export async function POST(request: NextRequest) {
 
     const uploadedUrls: { url: string; path: string; name: string; storage: string }[] = [];
 
-const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10MB
-const ALLOWED_MIME_TYPES: Record<string, string> = {
-  "image/jpeg": "jpg",
-  "image/jpg": "jpg",
-  "image/png": "png",
-  "image/webp": "webp",
-  "image/avif": "avif",
-};
+    const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10MB raw limit
+    const ALLOWED_MIME_TYPES: Record<string, string> = {
+      "image/jpeg": "jpg",
+      "image/jpg": "jpg",
+      "image/png": "png",
+      "image/webp": "webp",
+      "image/avif": "avif",
+    };
 
     for (const file of files) {
       // Strictly validate raster image MIME types (blocks XSS via image/svg+xml)
-      const mappedExt = ALLOWED_MIME_TYPES[file.type.toLowerCase()];
+      const mappedExt = ALLOWED_MIME_TYPES[(file.type || "").toLowerCase()];
       if (!mappedExt) {
         return NextResponse.json(
           { success: false, error: `Unsupported file type "${file.type}". Only JPG, PNG, WebP, and AVIF images are allowed.` },
@@ -93,18 +93,20 @@ const ALLOWED_MIME_TYPES: Record<string, string> = {
       const storagePath = `inventory/${safeFilename}`;
 
       let fileUploaded = false;
+      let supabaseErrorMsg = "";
 
-      // ─── TIER 1: Attempt Supabase Storage (if configured & reachable) ────────
+      // ─── TIER 1: Supabase Storage ──────────────────────────────────────────
       if (supabaseAdmin) {
         try {
           const uploadPromise = supabaseAdmin.storage
             .from("vehicles")
             .upload(storagePath, buffer, {
               contentType: file.type || "image/webp",
+              cacheControl: "31536000",
               upsert: true,
             });
 
-          const { data, error } = await withTimeout(uploadPromise, 2000);
+          const { data, error } = await withTimeout(uploadPromise, 15000);
 
           if (!error && data?.path) {
             const { data: pubData } = supabaseAdmin.storage
@@ -120,14 +122,18 @@ const ALLOWED_MIME_TYPES: Record<string, string> = {
               });
               fileUploaded = true;
             }
+          } else if (error) {
+            supabaseErrorMsg = error.message;
+            console.error("[Upload] Supabase storage error:", error.message);
           }
-        } catch {
-          // Supabase timed out, DNS unresolved, or paused project — fall through to Tier 2
+        } catch (err: any) {
+          supabaseErrorMsg = err?.message || "Supabase storage upload failed";
+          console.error("[Upload] Supabase exception:", supabaseErrorMsg);
         }
       }
 
-      // ─── TIER 2: Local Filesystem Storage Fallback ───────────────────────────
-      if (!fileUploaded) {
+      // ─── TIER 2: Local Filesystem Storage Fallback (Dev / Non-Vercel only) ─
+      if (!fileUploaded && !process.env.VERCEL) {
         try {
           const localUrl = await saveToLocalDisk(buffer, safeFilename);
           uploadedUrls.push({
@@ -138,12 +144,22 @@ const ALLOWED_MIME_TYPES: Record<string, string> = {
           });
           fileUploaded = true;
         } catch {
-          // In serverless readonly environments, fall through to Tier 3
+          // Fall through if filesystem is read-only
         }
       }
 
-      // ─── TIER 3: Base64 / Data URI Fallback (Zero-failure guarantee) ─────────
+      // ─── TIER 3: Compact Data URI only when Supabase is not configured ─────
       if (!fileUploaded) {
+        if (supabaseAdmin) {
+          return NextResponse.json(
+            {
+              success: false,
+              error: `Cloud photo upload failed (${supabaseErrorMsg || "storage unavailable"}). Please retry on a stable connection.`,
+            },
+            { status: 502 }
+          );
+        }
+
         const base64 = buffer.toString("base64");
         const dataUri = `data:${file.type || "image/jpeg"};base64,${base64}`;
         uploadedUrls.push({
@@ -158,14 +174,15 @@ const ALLOWED_MIME_TYPES: Record<string, string> = {
 
     return NextResponse.json({
       success: true,
+      url: uploadedUrls[0].url,
       data: uploadedUrls,
-      // Convenience for single-file uploaders
-      url: uploadedUrls[0]?.url,
+      storage: uploadedUrls[0].storage,
+      message: `${uploadedUrls.length} image(s) uploaded successfully.`,
     });
-  } catch (err: any) {
-    console.error("API /api/admin/upload error:", err);
+  } catch (error: any) {
+    console.error("Image Upload API Exception:", error);
     return NextResponse.json(
-      { success: false, error: err.message || "Internal server error during upload" },
+      { success: false, error: error.message || "Unexpected upload error occurred." },
       { status: 500 }
     );
   }

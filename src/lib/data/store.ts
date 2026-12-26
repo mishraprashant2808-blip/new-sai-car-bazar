@@ -180,19 +180,27 @@ export const DataStore = {
         if (!error && data && data.length > 0) {
           const list = getVehiclesCache();
           const localMap = new Map(list.map(v => [v.id, v]));
+          const remoteSlugs = new Set((data as Vehicle[]).map(r => r.slug));
           const merged = (data as Vehicle[]).map(remoteV => {
-            const localV = localMap.get(remoteV.id);
+            const sortedRemote: Vehicle = {
+              ...remoteV,
+              images: Array.isArray(remoteV.images)
+                ? [...remoteV.images].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))
+                : [],
+            };
+            const localV = localMap.get(sortedRemote.id);
             if (localV) {
               const localTime = localV.updated_at ? new Date(localV.updated_at).getTime() : 0;
-              const remoteTime = remoteV.updated_at ? new Date(remoteV.updated_at).getTime() : 0;
-              if (!remoteV.updated_at || localTime >= remoteTime) {
+              const remoteTime = sortedRemote.updated_at ? new Date(sortedRemote.updated_at).getTime() : 0;
+              if (!sortedRemote.updated_at || localTime > remoteTime) {
                 return localV;
               }
             }
-            return remoteV;
+            return sortedRemote;
           });
           const remoteIds = new Set(data.map((d: any) => d.id));
-          const localOnly = list.filter(v => !remoteIds.has(v.id));
+          // Drop stale local entries that already exist in Supabase under the same slug
+          const localOnly = list.filter(v => !remoteIds.has(v.id) && !remoteSlugs.has(v.slug));
           const finalResult = [...merged, ...localOnly];
           setVehiclesCache(finalResult);
           return finalResult;
@@ -215,7 +223,10 @@ export const DataStore = {
           .order('sort_order', { ascending: true });
 
         if (!error && data && data.length > 0) {
-          makesCache = data as Make[];
+          const remoteMakes = data as Make[];
+          const remoteSlugs = new Set(remoteMakes.map(m => m.slug.toLowerCase()));
+          const missingLocal = INITIAL_MAKES.filter(m => !remoteSlugs.has(m.slug.toLowerCase()));
+          makesCache = [...remoteMakes, ...missingLocal];
           return makesCache;
         }
       } catch (e) {

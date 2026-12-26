@@ -91,7 +91,7 @@ assert("Edit page updates DataStore with full data contract", editPageContent.in
 const storeContent = readFileSync(resolve('src/lib/data/store.ts'), 'utf-8');
 assert("DataStore accepts custom model_name", storeContent.includes('updates.model_name'));
 assert("DataStore updateVehicle updates images properly", storeContent.includes('let images = updates.images || list[idx].images'));
-assert("DataStore preserves local vehicle edits in fetchVehiclesLive", storeContent.includes('localTime >= remoteTime'));
+assert("DataStore preserves local vehicle edits in fetchVehiclesLive", storeContent.includes('localTime > remoteTime') || storeContent.includes('localTime >= remoteTime'));
 
 const adminAuthContent = readFileSync(resolve('src/lib/adminAuth.ts'), 'utf-8');
 assert("requireAdminAuth supports resilient session token", adminAuthContent.includes('verifyAdminToken(token)'));

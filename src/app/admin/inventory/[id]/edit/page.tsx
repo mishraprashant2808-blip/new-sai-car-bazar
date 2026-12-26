@@ -78,6 +78,7 @@ export default function EditVehiclePage({
   const [ownership, setOwnership] = useState("1st Owner");
   const [insurance, setInsurance] = useState("");
   const [imageUrl, setImageUrl] = useState("");
+  const [extraImages, setExtraImages] = useState<string[]>([]);
   const [description, setDescription] = useState("");
   const [isFeatured, setIsFeatured] = useState(false);
   const [isNewArrival, setIsNewArrival] = useState(false);
@@ -180,11 +181,15 @@ export default function EditVehiclePage({
     setRegNumber(v.registration_number || "");
     setOwnership(v.ownership || "1st Owner");
     setInsurance(v.insurance_validity || "");
-    const rawImg = v.images?.[0]?.image_url;
+    const sortedImgs = Array.isArray(v.images)
+      ? [...v.images].sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))
+      : [];
+    const rawImg = sortedImgs[0]?.image_url;
     const finalImg = rawImg && !rawImg.includes("photo-1549399542-7e3f8b79c341") && !rawImg.includes("photo-1617814076367") && !rawImg.includes("photo-1533473359331")
       ? rawImg
       : getAppropriateCarPhoto(v.make?.name, v.model?.name || v.variant, v.body_type);
     setImageUrl(finalImg);
+    setExtraImages(sortedImgs.slice(1).map((img) => img.image_url).filter(Boolean));
     setDescription(v.description || "");
     setIsFeatured(Boolean(v.is_featured));
     setIsNewArrival(Boolean(v.is_new_arrival));
@@ -291,17 +296,16 @@ export default function EditVehiclePage({
     };
 
     if (vehicle) {
-      updatedData.images = [
-        {
-          id: vehicle.images?.[0]?.id || `img-${Date.now()}`,
-          vehicle_id: vehicle.id,
-          storage_path: finalPhoto,
-          image_url: finalPhoto,
-          alt_text: `${makeObj.name} ${modelObj.name} ${variant}`.trim(),
-          sort_order: 0,
-          is_primary: true,
-        },
-      ];
+      const allUrls = [finalPhoto, ...extraImages.filter((u) => u && u.trim() && u.trim() !== finalPhoto)];
+      updatedData.images = allUrls.map((url, idx) => ({
+        id: vehicle.images?.[idx]?.id || `img-${Date.now()}-${idx}`,
+        vehicle_id: vehicle.id,
+        storage_path: url,
+        image_url: url,
+        alt_text: `${makeObj.name} ${modelObj.name} ${variant}`.trim(),
+        sort_order: idx,
+        is_primary: idx === 0,
+      }));
     }
 
     try {
@@ -881,8 +885,10 @@ export default function EditVehiclePage({
             <ImageUploadDropzone
               value={imageUrl}
               onChange={setImageUrl}
-              label="Vehicle Cover Photo"
-              helperText="Upload car photos directly from your phone gallery or drag & drop files from your PC"
+              extraUrls={extraImages}
+              onExtraUrlsChange={setExtraImages}
+              label="Vehicle Cover Photo & Gallery"
+              helperText="Tap to click camera photo or select from phone gallery (auto-compressed for fast upload)"
             />
 
             <div>

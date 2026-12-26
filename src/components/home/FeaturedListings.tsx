@@ -28,6 +28,15 @@ export default function FeaturedListings({ vehicles: initialVehicles }: Featured
     };
 
     syncClientVehicles();
+    fetch("/api/vehicles")
+      .then((res) => res.json())
+      .then((json) => {
+        if (json?.success && Array.isArray(json.data) && json.data.length > 0) {
+          setVehicles(json.data);
+        }
+      })
+      .catch(() => {});
+
     window.addEventListener("nscb-vehicles-updated", syncClientVehicles);
     return () => window.removeEventListener("nscb-vehicles-updated", syncClientVehicles);
   }, [initialVehicles]);

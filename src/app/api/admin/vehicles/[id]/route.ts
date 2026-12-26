@@ -1,16 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { DataStore } from "@/lib/data/store";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { supabase } from "@/lib/supabase/client";
 import { requireAdminAuth } from "@/lib/adminAuth";
 import { isValidUuid, sanitizePostgrestValue } from "@/lib/utils";
-
-function withTimeout<T>(promise: PromiseLike<T>, ms = 1500): Promise<T> {
-  return Promise.race([
-    Promise.resolve(promise),
-    new Promise<T>((_, reject) => setTimeout(() => reject(new Error("Supabase timeout")), ms)),
-  ]);
-}
+import {
+  resolveOrCreateMakeAndModel,
+  syncVehicleImages,
+  withDbTimeout,
+} from "@/lib/supabase/vehicleHelpers";
 
 export async function GET(
   _request: NextRequest,
@@ -22,7 +21,6 @@ export async function GET(
 
     const localMatch = DataStore.getVehicleById(id) || DataStore.getVehicleBySlug(id);
 
-    // First try live Supabase
     const client = supabaseAdmin || supabase;
     if (client && safeId) {
       try {
@@ -41,12 +39,15 @@ export async function GET(
           .or(filterExpr)
           .maybeSingle();
 
-        const { data, error } = await withTimeout(query, 1500);
+        const { data, error } = await withDbTimeout(query, 5000);
 
         if (!error && data) {
+          if (Array.isArray(data.images)) {
+            data.images.sort((a: any, b: any) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
+          }
           const localTime = localMatch?.updated_at ? new Date(localMatch.updated_at).getTime() : 0;
           const remoteTime = data.updated_at ? new Date(data.updated_at).getTime() : 0;
-          if (localMatch && (!data.updated_at || localTime >= remoteTime)) {
+          if (localMatch && (!data.updated_at || localTime > remoteTime)) {
             return NextResponse.json({ success: true, data: localMatch });
           }
           return NextResponse.json({ success: true, data });
@@ -56,7 +57,6 @@ export async function GET(
       }
     }
 
-    // Fallback to DataStore
     if (!localMatch) {
       return NextResponse.json(
         { success: false, error: "Vehicle not found" },
@@ -78,7 +78,10 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> }
 ) {
   if (!(await requireAdminAuth(request))) {
-    return NextResponse.json({ success: false, error: "Unauthorized. Admin credentials required." }, { status: 401 });
+    return NextResponse.json(
+      { success: false, error: "Unauthorized. Admin credentials required." },
+      { status: 401 }
+    );
   }
 
   try {
@@ -91,11 +94,26 @@ export async function PUT(
 
     // 2. If Supabase is available, sync update to database
     const client = supabaseAdmin;
+    let targetSlug = updatedInStore?.slug || safeId;
+
     if (client) {
       try {
         const dbUpdates: Record<string, any> = {
           updated_at: new Date().toISOString(),
         };
+
+        if (body.make_id || body.make_name || body.make?.name || body.model_name || body.model?.name) {
+          const resolved = await resolveOrCreateMakeAndModel(client, {
+            makeId: body.make_id,
+            makeName: body.make?.name || body.make_name,
+            makeSlug: body.make?.slug,
+            modelId: body.model_id,
+            modelName: body.model?.name || body.model_name || body.variant,
+            modelSlug: body.model?.slug,
+          });
+          dbUpdates.make_id = resolved.makeId;
+          dbUpdates.model_id = resolved.modelId;
+        }
 
         if (body.variant !== undefined) dbUpdates.variant = body.variant;
         if (body.year !== undefined && Number.isFinite(Number(body.year))) {
@@ -121,66 +139,50 @@ export async function PUT(
         if (body.is_featured !== undefined) dbUpdates.is_featured = Boolean(body.is_featured);
         if (body.is_new_arrival !== undefined) dbUpdates.is_new_arrival = Boolean(body.is_new_arrival);
         if (body.is_hot_deal !== undefined) dbUpdates.is_hot_deal = Boolean(body.is_hot_deal);
-        if (body.make_id !== undefined && isValidUuid(body.make_id)) dbUpdates.make_id = body.make_id;
-        if (body.model_id !== undefined && isValidUuid(body.model_id)) dbUpdates.model_id = body.model_id;
 
-        const targetSlug = sanitizePostgrestValue(updatedInStore?.slug || safeId);
+        const safeSlug = sanitizePostgrestValue(targetSlug);
         const matchExpr = isValidUuid(safeId)
-          ? `id.eq.${safeId},slug.eq.${targetSlug}`
-          : `slug.eq.${targetSlug}`;
+          ? `id.eq.${safeId},slug.eq.${safeSlug}`
+          : `slug.eq.${safeSlug}`;
 
         const updatePromise = client
           .from("vehicles")
           .update(dbUpdates)
           .or(matchExpr)
-          .select("id")
+          .select("id, slug")
           .maybeSingle();
 
-        const { data: updatedDbRow, error: dbError } = await withTimeout(updatePromise, 1500);
+        const { data: updatedDbRow, error: dbError } = await withDbTimeout(updatePromise, 8000);
 
         if (dbError) {
           console.warn("Supabase update error (cached in store):", dbError.message);
         }
 
         const dbVehicleId = updatedDbRow?.id || (isValidUuid(safeId) ? safeId : null);
+        if (updatedDbRow?.slug) targetSlug = updatedDbRow.slug;
 
-        // If images or imageUrl provided, sync primary image for UUID vehicles
-        if (body.imageUrl && dbVehicleId) {
-          const { data: existingImg } = await withTimeout(
-            client
-              .from("vehicle_images")
-              .select("id")
-              .eq("vehicle_id", dbVehicleId)
-              .eq("is_primary", true)
-              .maybeSingle(),
-            1500
-          );
+        if (dbVehicleId) {
+          const imagesToSync = Array.isArray(body.images) && body.images.length > 0
+            ? body.images.filter((img: any) => img?.image_url)
+            : body.imageUrl || body.image_url
+              ? [{ image_url: body.imageUrl || body.image_url, alt_text: body.variant || "Vehicle Photo" }]
+              : [];
 
-          if (existingImg) {
-            await withTimeout(
-              client
-                .from("vehicle_images")
-                .update({ image_url: body.imageUrl })
-                .eq("id", existingImg.id),
-              1500
-            );
-          } else {
-            await withTimeout(
-              client.from("vehicle_images").insert({
-                vehicle_id: dbVehicleId,
-                image_url: body.imageUrl,
-                storage_path: "cars/photo.webp",
-                alt_text: body.variant || "Vehicle Photo",
-                is_primary: true,
-                sort_order: 0,
-              }),
-              1500
-            );
+          if (imagesToSync.length > 0) {
+            await syncVehicleImages(client, dbVehicleId, imagesToSync, body.variant || "Vehicle Photo");
           }
         }
-      } catch (dbErr) {
-        // Supabase offline, successfully stored in DataStore
+      } catch (err) {
+        console.warn("Supabase update sync warning:", err);
       }
+    }
+
+    try {
+      revalidatePath("/");
+      revalidatePath("/inventory");
+      revalidatePath(`/inventory/${targetSlug}`);
+    } catch {
+      // Non-blocking
     }
 
     return NextResponse.json({
@@ -200,25 +202,34 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   if (!(await requireAdminAuth(request))) {
-    return NextResponse.json({ success: false, error: "Unauthorized. Admin credentials required." }, { status: 401 });
+    return NextResponse.json(
+      { success: false, error: "Unauthorized. Admin credentials required." },
+      { status: 401 }
+    );
   }
 
   try {
     const { id } = await params;
     const safeId = sanitizePostgrestValue(id);
 
-    // 1. Delete in DataStore
     DataStore.deleteVehicle(id);
 
-    // 2. Delete in Supabase if available
     const client = supabaseAdmin;
     if (client && safeId && isValidUuid(safeId)) {
       try {
-        await withTimeout(client.from("vehicle_images").delete().eq("vehicle_id", safeId), 1500);
-        await withTimeout(client.from("vehicles").delete().eq("id", safeId), 1500);
-      } catch (dbErr) {
+        await withDbTimeout(client.from("vehicle_images").delete().eq("vehicle_id", safeId), 5000);
+        await withDbTimeout(client.from("vehicles").delete().eq("id", safeId), 5000);
+      } catch {
         // Safe ignore
       }
+    }
+
+    try {
+      revalidatePath("/");
+      revalidatePath("/inventory");
+      revalidatePath("/sitemap.xml");
+    } catch {
+      // Non-blocking
     }
 
     return NextResponse.json({ success: true, message: "Vehicle deleted successfully" });

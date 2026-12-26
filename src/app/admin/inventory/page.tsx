@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import { DataStore } from "@/lib/data/store";
 import { Vehicle } from "@/types";
-import { formatPriceINR, formatKM } from "@/lib/utils";
+import { formatPriceINR, formatKM, getAppropriateCarPhoto } from "@/lib/utils";
 
 export default function AdminInventoryPage() {
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
@@ -30,11 +30,26 @@ export default function AdminInventoryPage() {
 
   useEffect(() => {
     refreshVehicles();
-    DataStore.fetchVehiclesLive().then((liveVehicles) => {
-      if (liveVehicles && liveVehicles.length > 0) {
-        setVehicles(liveVehicles);
-      }
-    });
+    fetch("/api/admin/vehicles")
+      .then((res) => res.json())
+      .then((json) => {
+        if (json?.success && Array.isArray(json.data) && json.data.length > 0) {
+          setVehicles(json.data);
+          return;
+        }
+        return DataStore.fetchVehiclesLive().then((liveVehicles) => {
+          if (liveVehicles && liveVehicles.length > 0) {
+            setVehicles(liveVehicles);
+          }
+        });
+      })
+      .catch(() => {
+        DataStore.fetchVehiclesLive().then((liveVehicles) => {
+          if (liveVehicles && liveVehicles.length > 0) {
+            setVehicles(liveVehicles);
+          }
+        });
+      });
   }, []);
 
   const handleToggleStatus = async (id: string, currentStatus: Vehicle['status']) => {
@@ -178,8 +193,18 @@ export default function AdminInventoryPage() {
                       <div className="flex items-center gap-3">
                         <div className="w-14 h-11 rounded-lg bg-slate-800 overflow-hidden relative shrink-0">
                           <img
-                            src={vehicle.images[0]?.image_url || "/placeholder.jpg"}
-                            alt=""
+                            src={
+                              vehicle.images?.[0]?.image_url ||
+                              getAppropriateCarPhoto(vehicle.make?.name, vehicle.model?.name, vehicle.body_type)
+                            }
+                            alt={title}
+                            onError={(e) => {
+                              (e.currentTarget as HTMLImageElement).src = getAppropriateCarPhoto(
+                                vehicle.make?.name,
+                                vehicle.model?.name,
+                                vehicle.body_type
+                              );
+                            }}
                             className="w-full h-full object-cover"
                           />
                         </div>

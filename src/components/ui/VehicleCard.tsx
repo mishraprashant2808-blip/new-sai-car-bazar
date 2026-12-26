@@ -16,11 +16,31 @@ export default function VehicleCard({ vehicle }: VehicleCardProps) {
   const { isInWishlist, toggleWishlist } = useWishlist();
   const isSaved = isInWishlist(vehicle.id);
 
-  const rawImage = vehicle.images?.find((img) => img.is_primary)?.image_url || vehicle.images?.[0]?.image_url;
-  const primaryImage =
-    rawImage && !rawImage.includes("photo-1549399542-7e3f8b79c341") && !rawImage.includes("photo-1617814076367") && !rawImage.includes("photo-1533473359331") && !rawImage.includes("photo-1590362891991") && !rawImage.includes("photo-1605559424843")
+  const [imgSrc, setImgSrc] = React.useState<string>(() => {
+    const rawImage = vehicle.images?.find((img) => img.is_primary)?.image_url || vehicle.images?.[0]?.image_url;
+    return rawImage &&
+      !rawImage.includes("photo-1549399542-7e3f8b79c341") &&
+      !rawImage.includes("photo-1617814076367") &&
+      !rawImage.includes("photo-1533473359331") &&
+      !rawImage.includes("photo-1590362891991") &&
+      !rawImage.includes("photo-1605559424843")
       ? rawImage
       : getAppropriateCarPhoto(vehicle.make?.name, vehicle.model?.name, vehicle.body_type);
+  });
+
+  React.useEffect(() => {
+    const rawImage = vehicle.images?.find((img) => img.is_primary)?.image_url || vehicle.images?.[0]?.image_url;
+    setImgSrc(
+      rawImage &&
+        !rawImage.includes("photo-1549399542-7e3f8b79c341") &&
+        !rawImage.includes("photo-1617814076367") &&
+        !rawImage.includes("photo-1533473359331") &&
+        !rawImage.includes("photo-1590362891991") &&
+        !rawImage.includes("photo-1605559424843")
+        ? rawImage
+        : getAppropriateCarPhoto(vehicle.make?.name, vehicle.model?.name, vehicle.body_type)
+    );
+  }, [vehicle.images, vehicle.make?.name, vehicle.model?.name, vehicle.body_type]);
 
   // Calculate 5-year EMI estimate with 20% down payment
   const loanPrincipal = vehicle.price * 0.8;
@@ -34,10 +54,15 @@ export default function VehicleCard({ vehicle }: VehicleCardProps) {
       {/* Image Container with Badges */}
       <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-900">
         <Image
-          src={primaryImage}
+          src={imgSrc}
           alt={`${vehicle.year} ${vehicle.make?.name} ${vehicle.model?.name}`}
           fill
+          unoptimized
           sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+          onError={() => {
+            const fallback = getAppropriateCarPhoto(vehicle.make?.name, vehicle.model?.name, vehicle.body_type);
+            if (imgSrc !== fallback) setImgSrc(fallback);
+          }}
           className="object-cover group-hover:scale-105 transition-transform duration-500"
         />
 
